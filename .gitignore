@@ -5,3 +5,6 @@ site.tar.gz
 screenshots/
 *.log
 outputs/
+native/.godot/
+
+**/desktop.ini

@@ -1,0 +1,3 @@
+# Preserve upstream art and license formatting without treating CRLF as errors.
+native/assets/quaternius/** -whitespace
+native/licenses/** -whitespace

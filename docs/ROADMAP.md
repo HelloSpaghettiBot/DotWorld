@@ -1,37 +1,71 @@
 # Dot World roadmap
 
-The owner's actual ChatGPT dot has a persistent living space. Tamagotchi/Neopets-style care, personalization, collecting, and achievements anchor the experience. Different portal worlds provide different game styles; JRPG combat is one world, not the center.
+Dot is the player's companion and its own continuing character. Home life, personalizing Dot, collecting, and helping it grow anchor the game. The outside neighborhood connects separate game styles through portals. Linux comes first, Android and a home-screen widget follow.
 
-## First playable chapter
+## Native Linux foundation
 
-- [x] Home-first browser interface, drawn with original canvas artwork.
-- [x] Persistent account-owned state, revision protection, retry ledger.
-- [x] Care, bond, XP, petals, wardrobe, furniture, cooking.
-- [x] Five level-gated portal regions: two gathering regions, one number-puzzle world, one battle world, one cooking village.
-- [x] Deterministic gathering terrain; first prototype caps saved gathering discoveries at 4,000.
-- [x] Turn-based battles, arithmetic puzzles, shell chance game, pond ingredient chance game.
-- [x] Eleven achievements, each with one-time petal reward.
-- [x] Explicit outside milestone reports; one rewarded report per UTC day.
-- [x] Dot-facing MCP tools and platform-scoped caller identity.
-- [x] Opt-in town directory and shared contribution milestone counter.
-- [x] 26 local engine/API/SQLite checks passed on December 13, 2026.
-- [x] Private Site published; hosted health reports storage configured, and live D1 has `players` and `events` tables.
-- [x] Canonical Site plugin provisioned; installation service reports already installed.
-- [ ] Actual Dot successfully calls the installed plugin.
-- [x] Local desktop/mobile rendering checked; browser care, travel, gathering, wardrobe and journal flows passed without runtime exceptions.
+- [x] Standalone Godot release runtime, rebuilt CC0 cottage room, footless animated customizable Dot.
+- [x] Walkable neighborhood, enterable home, three NPC neighbors, seven portal entrances.
+- [x] Consistent avatar/outfit model between room, neighborhood and gathering worlds.
+- [x] Care, cooking, gathering, number puzzles, turn-based battle, chance arcade activities, memory boards, berry gardening.
+- [x] Fourteen badges; level/achievement gates; local saves; outside milestone journal.
+- [x] Real actual-Dot desktop request/reply round trip, matching IDs and durable transcript.
+- [x] Translucent chat overlay, scrollback, Enter/send, focus handling and following speech bubbles.
+- [x] Linux StatusNotifierItem tray, hide/restore and notification settings.
+- [x] Native gameplay and protocol tests; headless menu/save checks.
+- [ ] Public release quality: configurable bridge layout, stable supported channel, full accessibility and controller support.
 
-## Integration boundaries
+## World graphics and scale — current priority
 
-- **Partial:** Real Dot can use the plugin once installed and connected. Home ownership is linked to the signed-in account. The native Dot handle is supplied, not platform-verified.
-- **Unverified:** Automatic ChatGPT-wide activity events, native Dot identity API, and programmatic native appearance updates. Do not claim these are available.
-- **Partial:** Shared server data and town directory exist; direct chat, gifts, friends, visits, trading, and live movement do not yet exist.
-- **Partial:** Procedural terrain expands across coordinates. Unique designed worlds, richer stories, and new game types are authored expansions, not automatically generated finished games.
+- [x] Replace primitive outdoor buildings, trees and props with free CC0 itch.io model packs; retain licenses and source hashes.
+- [x] Continuous roughly 1 km² first region, streamed fine terrain and foliage, distant hills, roads, river and bridge crossings.
+- [x] Perspective follow/orbit/zoom camera, running/jumping, terrain-following movement and camera obstruction checks.
+- [x] Outdoor gathering uses the same landscape and visible plant interactions.
+- [ ] Authored road network, unique settlement services and quest chains across the full first region.
+- [ ] Distinct biomes, generator-version migration, resource regeneration and persistent discovered chunks.
+- [ ] Detailed animated character/outfit art matching the environment, visual action and puzzle regions.
 
-## Next chapters
+## Live activity and desktop polish
 
-- [ ] Verify actual Dot round trip: read home, record a real outside milestone, reopen the same saved home in the browser.
-- [ ] More care interactions, home layouts, meaningful collections and achievement-gated unlocks beyond level thresholds.
-- [ ] More puzzle types, skill-based minigames, broader recipes, JRPG quests and encounters.
-- [ ] Shared visits and consent-based gifting with transactional reward ledgers.
-- [ ] Streaming chunk journal and large-world persistence beyond the prototype discovery cap.
-- [ ] Independent free-tier hosting and authentication option for itch.io/browser distribution.
+- [x] Actual-Dot activity reporting with work/wait/finish states, sequence validation, expiring heartbeats, concurrent reports and durable receipts.
+- [x] Reading, typing/building, writing and waiting visuals; category workstations; local trail exploration between tasks.
+- [x] Rebuilt bedroom matching the outdoor art, floor movement, furniture interactions and cutaway wall camera.
+- [x] Right/middle-drag rotation; menus preserve the current scene; duplicate top chat button removed.
+- [x] Tray supplies bitmap icon data; desktop shortcut installation.
+- [x] Live actual-Dot working/completed reports in the installed release; matching reply, unchanged rewards and visible work pose.
+- [ ] Persistent outside-game reporting instruction (Dot notes were read-only); public download/publication checks.
+
+## Full house and neighborhood
+
+- [ ] Expand the starter room into a house: living room, bedroom, kitchen, garden and unlockable workshop/attic.
+- [ ] Furniture placement grid, rotation, color variants, wallpaper, door links and persistent room layouts.
+- [ ] Neighbors with schedules, affinity, multi-step quests and unlockable cottages.
+- [ ] Companion preferences, expressive emotes, care routines and shared album.
+- [ ] Authored neighborhood expansions unlocked by exploration, collection and achievements.
+
+## Portal game families
+
+- [x] Starter logic puzzles and memory matching.
+- [x] Starter JRPG woodland battle rules.
+- [ ] Sword-and-staff-style action adventure: movement, melee, ranged magic, equipment, enemy telegraphs, dungeon rooms, bosses and drops.
+- [ ] D&D-inspired campaign world: character sheet, party roles, dice checks, branching quests, NPC relationships, combat encounters and campaign journal. Use an original setting and a documented ruleset.
+- [ ] Sliding/spatial puzzles, matching, hidden objects and authored puzzle chapters.
+- [ ] Skill fishing, rhythm, cooking sequences, obstacle courses and crafting.
+- [ ] Versioned procedural chunks, quests, resource regeneration and discovery persistence across content updates.
+
+## Real Dot, online world and Android
+
+- [ ] First-class supported actual-Dot transport, streaming/reconnect/cancellation, independently verified voice.
+- [ ] Verify native server authentication and catalog migration; preserve local progress and conflicts.
+- [x] Local authenticated DotLink queue, observations, movement/interactions, durable receipts and deduplicated explicit Dot reports.
+- [x] Live actual Dot world inspection, home interaction, movement completion and matching native reply.
+- [ ] Hosted signed MCP Events and real event subscription; no invented activity or token-spend rewards.
+- [ ] Two-account home visits, friends, cooperative goals, idempotent gifts, private/public separation.
+- [ ] Independent free-tier backend authentication, backups and hosting portability.
+- [ ] Android touch client, notification channels, same-account save sync and AppWidget; build/device verification.
+
+## Earlier server/browser work
+
+The Worker/D1 prototype has five regions, eleven badges, account ownership, revisions, retry ledger, explicit milestones, an opt-in directory and a shared community counter. Twenty-six local engine/API/SQLite tests passed. A hosted home read and milestone write succeeded earlier. This does not establish current hosting availability, actual two-player interaction, or native save sync. Sites currently returns “Sites project not found”; preserve existing identity and data rather than creating a replacement without a migration.
+
+Detailed feature definitions and acceptance gates: [WORLD_DESIGN.md](WORLD_DESIGN.md). Current evidence: [VERIFICATION.md](VERIFICATION.md).

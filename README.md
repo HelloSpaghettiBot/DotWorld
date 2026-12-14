@@ -1,27 +1,53 @@
 # Dot World
 
-A persistent living space that a real ChatGPT dot can use through a connected plugin. Care and home life are the center; portals lead to different game styles. This is a first playable chapter, not a completed large multiplayer game.
+A standalone Linux living space for the owner's actual ChatGPT Dot. Home, care, collecting, and the relationship with Dot are the center. Walk into Homegrove to meet NPC neighbors and use portals into different kinds of games. The native client is the primary interface; the earlier browser/server prototype remains in this repository.
 
-Implemented: account-scoped D1 saves, care, world outfits and decorations, recipes, coordinate-generated gathering regions, number puzzles, turn-based spirit battles, two small chance-based arcade activities, 11 achievements, gated regions, and an opt-in town directory with a shared contribution counter.
+The local installation includes a **Dot World** desktop shortcut. Launch the built application with `outputs/native-linux/DotWorld.sh`, or the installed **Dot World** application-menu entry. The Linux build uses Godot's release runtime, not a browser. It includes a system tray beside the clock, hide/restore, notification settings, and local saves. Closing the window hides it when the tray is available; use the tray menu to quit.
 
-The MCP endpoint exposes `get_dot_home`, `associate_dot_home`, `record_dot_milestone`, and `dot_world_activity`. Site authentication supplies the caller identity. A Dot handle is an owner-provided association; there is no verified native Dot ID binding. Outside milestones are explicitly reported and rewarded once per UTC day. The plugin does not read all ChatGPT usage or change the native Dot appearance. Game customization applies to the world representation only.
+![Homegrove world](docs/images/world.png)
+
+![Rebuilt cottage room](docs/images/home.png)
+
+## Playable now
+
+- Rebuilt cottage bedroom using the same CC0 Quaternius art as the outside world, with floor movement and interactive furniture.
+- Continuous roughly 1 km² outdoor region with streamed terrain/foliage, textured CC0 itch.io cottages and props, hills, roads, river/bridges, three NPC neighbors and seven portal gates. Perspective camera: WASD/arrows walk, Shift run, Space jump, E use, right-drag orbit, wheel zoom.
+- Footless, bouncing Dot; care, XP, bond, petals, names, colors, hats/accessories, four rug themes and collectible decorations.
+- Visible trail gathering on the continuous landscape; arithmetic puzzles; turn-based woodland battles; cooking; ingredient fishing and shell guessing; twelve-card memory game; berry gardening.
+- Fourteen one-time badges, level and achievement gates, explicit outside-work milestone journal with one rewarded report per UTC day.
+- Translucent MMO-style chat, Enter to focus/send, Escape to leave input, scrollable history, collapse, and speech bubbles following Dot. The Bubble button replays the latest saved actual reply.
+
+Art provenance and the next visual milestones: [ART_DIRECTION.md](docs/ART_DIRECTION.md). Distant settlements and shared-biome destinations still need their full authored quests and unique biome art.
+
+- Real task activity reports produce reading, typing/building, writing, waiting and celebration poses, indoors and outside. Between tasks Dot explores reachable trails. Menus keep the current scene behind them. See [activity behavior](docs/ACTIVITY.md).
+
+## Your actual Dot
+
+Real desktop text replies and a live DotLink world inspection, return-home action and movement arrival were verified with the owner's actual Dot. The game hands a message to the signed-in ChatGPT desktop conversation; Dot uses its authorized connected computer to return a matching local reply. Only that returned text is shown as Dot speech. No separate model is impersonating Dot.
+
+This is a visible desktop bridge, not a public Dot API. It needs the existing ChatGPT app, connected-computer permission, X11 tools, and the verified 1920×1034 ChatGPT window layout. It switches apps briefly when sending. UI changes may require recalibration; errors remain visible. Voice currently opens ChatGPT's call surface and is not verified as in-game voice. See [connection details](docs/CONNECT_YOUR_DOT.md).
+
+Native saves currently stay on this PC. Cloud synchronization, friends/visits/gifts, online player neighbors, action RPG and tabletop campaigns, house expansions, Android and its widget remain unfinished. The existing Sites service tools now return “Sites project not found”; no replacement was created. Earlier server integration does not prove current availability or native sync.
 
 ## Development
 
-Node 22 or newer; no dependencies to install. Keep local checks under the owner-approved CPU limit (currently up to half the PC's cores; a one-core quota is sufficient here).
+Source: `native/` (Godot 4.6.3), `worker/` (Worker/D1 backend), `web/` (earlier browser prototype). Node 22 runs the dependency-free backend tests. Godot and export templates are installed on the allowed SURFACE_DATA drive; `GODOT_BIN` overrides the local binary used by the package script. `native/export_presets.cfg` points to the owner-selected export template.
+
+Keep local builds/checks sequential and resource-capped. The owner authorized this PC and up to half its cores; development used CPUQuota=100%, tests at 1 GiB and native exports/runtime at 2 GiB.
 
 ```sh
-node scripts/build.mjs
+systemd-run --user --scope --quiet -p CPUQuota=100% -p MemoryMax=1G godot --headless --path native --script res://tests.gd
+DOTWORLD_DATA_DIR="$PWD/.data/smoke" systemd-run --user --scope --quiet -p CPUQuota=100% -p MemoryMax=1G godot --headless --path native -- --smoke-test
+systemd-run --user --scope --quiet -p CPUQuota=100% -p MemoryMax=2G scripts/package-linux.sh
 node --test tests/engine.test.mjs tests/server.test.mjs
-node scripts/preview.mjs
 ```
 
-The preview listens only on `127.0.0.1:4317`, injects a local test identity, and keeps its SQLite database in ignored `.data/`. Never expose that preview adapter as a public server. Production uses the Site identity headers and provisioned D1 binding. Tests use real SQLite as a D1 adapter; deployed D1 and live plugin behavior require separate verification.
+The source-tree launcher saves to ignored `.data/native`; the executable alone defaults to adjacent `dotworld-data`. Set `DOTWORLD_DATA_DIR` to choose another allowed-drive location. Private conversation/snapshot files are never committed. The bridge does not copy credentials, access tokens, or browser cookies.
 
-## Hosting and portability
+## Server and full-world plan
 
-This initial private preview uses Sites to provision a Cloudflare Worker, D1 storage, and its associated private plugin. No external paid hosting plan was purchased. Sites billing/quotas have not been independently established as indefinitely free. The source is dependency-free Worker code, but its production identity headers are specific to Sites. Moving to an independently hosted free Cloudflare account requires implementing real authentication and publishing a new plugin endpoint; GitHub Pages and itch.io can serve a client, not this backend. Do not trust caller-supplied identity headers on a standalone public Worker.
+The earlier Worker implements account-scoped D1 saves, optimistic revisions, an idempotent event ledger, Dot-facing tools, five starter regions, and an opt-in directory. Its catalog is separate from the expanded native catalog; migration and authentication must be verified before enabling synchronization. The localhost adapter injects a test identity and must never be exposed publicly.
 
-`drizzle/` contains schema-only migrations. Runtime handlers never create tables. Updates use optimistic revisions and an event ledger so retries do not mint duplicate rewards. Private journals are excluded from town queries. The first preview is owner-private; another player needs Site access and plugin access before interacting.
+GitHub and itch.io can distribute the executable; GitHub Pages/itch static hosting do not run the persistent backend. Free-tier backend portability still needs independent authentication and quota verification. No paid hosting account was purchased.
 
-See `docs/ROADMAP.md` for delivery status and gaps.
+See [world design](docs/WORLD_DESIGN.md), [roadmap](docs/ROADMAP.md), and [verification](docs/VERIFICATION.md). The complete large multiplayer world is still in development.

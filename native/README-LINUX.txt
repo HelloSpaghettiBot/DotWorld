@@ -1,0 +1,35 @@
+Dot World 0.2.0 — Linux early prototype
+
+Run ./DotWorld.sh (or launch Play in the itch desktop app).
+A standalone Godot game; no browser is used to draw the game.
+
+Controls: WASD/arrows move outside; Shift runs; click to walk/use;
+E interacts; Space bounces. Right or middle mouse drag rotates the camera;
+wheel zooms. Inside: WASD and floor clicks move; click furniture to use it.
+Menus keep your current room/world behind them.
+
+Linux desktop dependencies: a systemd user session, flock, Python 3, python-dbus, PyGObject/GdkPixbuf.
+The actual ChatGPT Dot bridge additionally needs Pillow, xdotool,
+ImageMagick, XWayland, the signed-in ChatGPT desktop app and connected
+computer permission. The calibrated ChatGPT content size is 1920x1034.
+This early bridge is sensitive to UI changes; it is not a public Dot API.
+
+Actual Dot activity: when Dot reports a real task through local DotLink,
+its avatar reads, types/builds, writes, waits or celebrates. Reports expire
+after 3 minutes without a heartbeat. Local exploration fills the gaps;
+it does not claim private ChatGPT-wide activity or grant work rewards.
+
+Saves: the installed source build uses .data/native in its project;
+a portable copy uses the adjacent dotworld-data directory. Back this up
+before updating. Never upload that directory, conversation files or keys.
+Closing hides to the tray when available; use the tray menu to quit.
+
+Playable: home, care, free starter customization, outdoor exploration,
+visible gathering, cooking, starter puzzles/battles, memory, gardening
+and achievements. Multiplayer, hosted sync, rich adventure regions,
+Android and its widget are unfinished. Linux x86_64 tested on KDE/NVIDIA;
+other desktop setups and bridge layouts are not yet verified.
+
+Third-party art and engine license notices are included in licenses/.
+Quaternius and Voxel Core Lab art packs used here are CC0.
+This is an unofficial community project, not an OpenAI product.

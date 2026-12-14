@@ -1,0 +1,4 @@
+[[actions]]
+name = "Play"
+path = "DotWorld.sh"
+platform = "linux"

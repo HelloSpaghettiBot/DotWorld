@@ -1,0 +1,22 @@
+config_version=5
+[application]
+config/name="Dot World"
+config/version="0.2.0"
+config/description="A little home for your actual ChatGPT dot"
+run/main_scene="res://main.tscn"
+config/icon="res://assets/icon.svg"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=960
+window/size/window_width_override=1280
+window/size/window_height_override=853
+window/stretch/mode="canvas_items"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+renderer/render_thread_model=0
+antialiasing/quality/msaa_3d=2
+[application_run]
+low_processor_usage_mode=true
