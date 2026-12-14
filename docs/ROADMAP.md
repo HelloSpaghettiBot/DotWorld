@@ -15,7 +15,8 @@ The owner's actual ChatGPT dot has a persistent living space. Tamagotchi/Neopets
 - [x] Dot-facing MCP tools and platform-scoped caller identity.
 - [x] Opt-in town directory and shared contribution milestone counter.
 - [x] 26 local engine/API/SQLite checks passed on December 13, 2026.
-- [ ] Hosted publication and D1 migrations verified.
+- [x] Private Site published; hosted health reports storage configured, and live D1 has `players` and `events` tables.
+- [x] Canonical Site plugin provisioned; installation service reports already installed.
 - [ ] Actual Dot successfully calls the installed plugin.
 - [x] Local desktop/mobile rendering checked; browser care, travel, gathering, wardrobe and journal flows passed without runtime exceptions.
 
