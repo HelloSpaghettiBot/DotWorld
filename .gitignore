@@ -1,0 +1,7 @@
+dist/
+site.tar.gz
+.data/
+.preview-browser/
+screenshots/
+*.log
+outputs/
