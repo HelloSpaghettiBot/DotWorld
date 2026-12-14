@@ -2,9 +2,11 @@
 
 ## 0.3.0 — trails and the Star Vault
 
-New Linux build, source and release notes are being updated to 0.3.0. The archive contains 16 explicit files, including the KayKit CC0 license. No owner save, conversation, desktop file or local credential is included.
+Published at [GitHub v0.3.0](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.3.0), [itch.io](https://lulssquad.itch.io/dot-world) and [luls](https://luls.lol/dot-world/). The archive contains 16 explicit files, including the KayKit CC0 license. No owner save, conversation, desktop file or local credential is included.
 
 Archive SHA-256: `1aa604ba139649f7a8fd3de56841497d17b818d9fa79c3157476eb49ce063888`.
+
+GitHub reports both assets uploaded with matching digests. itch.io processed build 2715326 on Linux upload 21425935; a fresh fetch of all 16 files matched the release and retained executable launcher modes. Its public page shows the new chapter and four screenshots. All six luls public files, including the ZIP, matched their source hashes. Apps, Games and Dot World passed 15 page/width browser combinations before and after publication. Previous 0.2.0 links remain available.
 
 ## 0.2.0 — previous release
 

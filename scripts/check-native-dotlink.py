@@ -22,6 +22,7 @@ def wait_for(function, seconds=20):
     raise AssertionError('Native DotLink check timed out')
 
 
+(ROOT/'.data').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=ROOT/'.data',prefix='dotlink-engine-') as temporary:
     data=Path(temporary)
     environment={**os.environ,'DOTWORLD_DATA_DIR':str(data)}

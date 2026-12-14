@@ -22,6 +22,7 @@ def wait_for(function, seconds=30):
     raise AssertionError('Prism integration timeout')
 
 
+(ROOT/'.data').mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(dir=ROOT/'.data', prefix='prism-dotlink-') as directory:
     data=Path(directory)
     # Initial QA state; no owner conversation or real-Dot impersonation.
