@@ -4,6 +4,8 @@
 
 Release artifacts: Linux x86-64, Windows x64, macOS Universal 2 and signed Android ARM64/x86-64 APK. Public stages use explicit inputs and contain no saved games, conversations or signing material. Archive sizes and SHA-256 digests are recorded in [RELEASE_0.4.0_FILES.json](RELEASE_0.4.0_FILES.json); platform checks and connection limits are in [VERIFICATION_0.4.0.md](VERIFICATION_0.4.0.md).
 
+Published [GitHub v0.4.0](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.4.0) with four archives and four checksum files; all eight uploaded sizes and GitHub digests matched the local artifacts. Source/tag commit: `f0cbf48`.
+
 All four itch.io channels processed version 0.4.0: Windows upload 21439300/build 2716106, macOS upload 21439312/build 2716116, Android upload 21439322/build 2716117, Linux upload 21425935/build 2716123. Public platform tags and explicit beta labels were inspected. Fresh downloads of all 52 staged files matched every SHA-256 hash and retained executable modes. The public description and installation instructions now cover all four platforms and their connection/testing limits. Existing 0.3.0 luls downloads remain available.
 
 ## 0.3.0 — trails and the Star Vault
