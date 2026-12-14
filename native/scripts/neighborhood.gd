@@ -290,6 +290,7 @@ func _process(delta):
  var move=Vector2.ZERO
  if not typing and interactive:
   var input=Vector2(float(Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W))).normalized()
+  input=(input+preload('res://scripts/touch_controls.gd').movement()).limit_length()
   move=Vector2(cos(camera_yaw),-sin(camera_yaw))*input.x+Vector2(sin(camera_yaw),cos(camera_yaw))*input.y
  if move.length()>0:
   cancel_route()

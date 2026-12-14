@@ -14,6 +14,7 @@ var bubble_seconds := 0.0
 var collapsed := false
 var last_reply := ''
 var replay: Button
+var fold: Button
 
 func box(color, border, radius=14):
 	var style=StyleBoxFlat.new()
@@ -55,11 +56,12 @@ func _ready():
 	header.add_child(replay)
 	var open_dot=Button.new()
 	open_dot.text='ChatGPT ↗'
+	open_dot.visible=OS.get_name()=='Linux' and not OS.has_feature('android')
 	open_dot.flat=true
 	open_dot.tooltip_text='Open your actual Dot’s conversation in ChatGPT'
 	open_dot.pressed.connect(func(): conversation_requested.emit())
 	header.add_child(open_dot)
-	var fold=Button.new()
+	fold=Button.new()
 	fold.text='−'
 	fold.flat=true
 	fold.tooltip_text='Collapse or expand chat'

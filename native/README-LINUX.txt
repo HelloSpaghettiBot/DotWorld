@@ -1,4 +1,4 @@
-Dot World 0.3.0 — Linux early prototype
+Dot World 0.4.0 — Linux early prototype
 
 Run ./DotWorld.sh (or launch Play in the itch desktop app).
 A standalone Godot game; no browser is used to draw the game.

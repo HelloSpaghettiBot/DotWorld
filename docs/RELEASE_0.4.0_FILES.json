@@ -1,0 +1,18 @@
+{
+  "DotWorld-0.4.0-android.zip": {
+    "bytes": 176402253,
+    "sha256": "db2b404cd7b991476df976d91eeef2f5676691c3b98a0f17c871d342c90f4053"
+  },
+  "DotWorld-0.4.0-linux-x86_64.zip": {
+    "bytes": 154898111,
+    "sha256": "9422d45d5bce1ccbd87215eaa98609b73a7414508725aa8ed57af8d4acac1342"
+  },
+  "DotWorld-0.4.0-macos-universal.zip": {
+    "bytes": 193993705,
+    "sha256": "1c4d33afd78cfbce6d553c6ea430f44630c0ca19ea4d13b82479f3de9dc0f1ac"
+  },
+  "DotWorld-0.4.0-windows-x86_64.zip": {
+    "bytes": 165012126,
+    "sha256": "546cdf3d5a8617678962ee0183e705fa5f0b17fc049529889f314eb872da4e8e"
+  }
+}

@@ -2,6 +2,15 @@
 
 Dot is the player's companion and its own continuing character. Home life, personalizing Dot, collecting, and helping it grow anchor the game. The outside neighborhood connects separate game styles through portals. Linux comes first, Android and a home-screen widget follow.
 
+## Platform builds — 0.4.0
+
+- [x] Windows x64 executable and macOS Intel/Apple Silicon bundle export presets.
+- [x] Signed Android ARM64/x86-64 APK, landscape touch movement, interaction and camera buttons.
+- [x] Writable device-local saves and save-on-pause; Linux portable saves preserved.
+- [x] Windows/macOS native status icon code; accessible Settings & quit.
+- [ ] Actual Dot transport on Windows, macOS and Android; native hardware verification across all platforms.
+- [ ] Android widget, notification channels and same-account cloud saves.
+
 ## Native Linux foundation
 
 - [x] Standalone Godot release runtime, rebuilt CC0 cottage room, footless animated customizable Dot.
@@ -65,7 +74,8 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [ ] Hosted signed MCP Events and real event subscription; no invented activity or token-spend rewards.
 - [ ] Two-account home visits, friends, cooperative goals, idempotent gifts, private/public separation.
 - [ ] Independent free-tier backend authentication, backups and hosting portability.
-- [ ] Android touch client, notification channels, same-account save sync and AppWidget; build/device verification.
+- [x] First Android touch gameplay client and signed APK.
+- [ ] Android notification channels, same-account save sync and AppWidget; physical-device verification.
 
 ## Earlier server/browser work
 

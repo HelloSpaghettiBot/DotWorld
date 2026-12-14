@@ -1,16 +1,20 @@
 # Dot World
 
-A standalone Linux living space for the owner's actual ChatGPT Dot. Home, care, collecting, and the relationship with Dot are the center. Walk into Homegrove to meet NPC neighbors and use portals into different kinds of games. The native client is the primary interface; the earlier browser/server prototype remains in this repository.
+A standalone Dot living space for Linux, Windows, macOS and Android. The Linux/X11 build connects to the owner's actual ChatGPT Dot; the other platform builds currently provide local gameplay and saves. Home, care, collecting, and the relationship with Dot are the center. Walk into Homegrove to meet NPC neighbors and use portals into different kinds of games. The native client is the primary interface; the earlier browser/server prototype remains in this repository.
 
 The local installation includes a **Dot World** desktop shortcut. Launch the built application with `outputs/native-linux/DotWorld.sh`, or the installed **Dot World** application-menu entry. The Linux build uses Godot's release runtime, not a browser. It includes a system tray beside the clock, hide/restore, notification settings, and local saves. Closing the window hides it when the tray is available; use the tray menu to quit.
 
-Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [Linux prerelease](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.3.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
+Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [platform prereleases](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.4.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
 
 ![Homegrove world](docs/images/world.png)
 
 ![Rebuilt cottage room](docs/images/home.png)
 
 ![Prism Isles — separate puzzle universe](docs/images/prism.png)
+
+## Platform builds
+
+0.4.0 includes Linux x86-64, Windows x64, macOS Universal 2 and a signed Android 7+ APK (ARM64/x86-64). Android has touch movement, interaction and camera controls. Windows/macOS include native status icon code. The Mac bundle is ad-hoc signed and not notarized. See [platform verification](docs/VERIFICATION_0.4.0.md) for tested and unverified behavior. Real Dot chat/task transport remains Linux/X11 only; other builds explain that limitation in-game.
 
 ## Playable now
 
@@ -35,13 +39,13 @@ Real desktop text replies and a live DotLink world inspection, return-home actio
 
 This is a visible desktop bridge, not a public Dot API. It needs the existing ChatGPT app, connected-computer permission, X11 tools, and the verified 1920×1034 ChatGPT window layout. It switches apps briefly when sending. UI changes may require recalibration; errors remain visible. Voice currently opens ChatGPT's call surface and is not verified as in-game voice. See [connection details](docs/CONNECT_YOUR_DOT.md).
 
-Native saves currently stay on this PC. Cloud synchronization, friends/visits/gifts, online player neighbors, action RPG and tabletop campaigns, house expansions, Android and its widget remain unfinished. The existing Sites service tools now return “Sites project not found”; no replacement was created. Earlier server integration does not prove current availability or native sync.
+Native saves currently stay on each device. Cloud synchronization, friends/visits/gifts, online player neighbors, action RPG and tabletop campaigns, house expansions, cross-platform actual-Dot connection and the Android widget remain unfinished. The existing Sites service tools now return “Sites project not found”; no replacement was created. Earlier server integration does not prove current availability or native sync.
 
 ## Development
 
-Source: `native/` (Godot 4.6.3), `worker/` (Worker/D1 backend), `web/` (earlier browser prototype). Node 22 runs the dependency-free backend tests. Godot and export templates are installed on the allowed SURFACE_DATA drive; `GODOT_BIN` overrides the local binary used by the package script. `native/export_presets.cfg` points to the owner-selected export template.
+Source: `native/` (Godot 4.6.3), `worker/` (Worker/D1 backend), `web/` (earlier browser prototype). Node 22 runs the dependency-free backend tests. Godot and export templates are installed on the allowed SURFACE_DATA drive; `GODOT_BIN` overrides the local binary used by the package script. `native/export_presets.cfg` defines all four exports. Install the matching Godot export templates. Android needs an SDK/JDK configured in Editor Settings; `scripts/export-android.py` creates and reuses a private release signing key in the local tools store. Back up that key securely for future APK updates. `scripts/package-platforms.py` stages Windows/macOS/Android from explicit export inputs and includes their platform instructions.
 
-Keep local builds/checks sequential and resource-capped. The owner authorized this PC and up to half its cores; development used CPUQuota=100%, tests at 1 GiB and native exports/runtime at 2 GiB.
+Keep local builds/checks sequential and resource-capped. The owner authorized this PC. Current work is limited to one CPU core in aggregate; tests use 1–2 GiB, native exports/runtime 2 GiB and isolated Android emulation at most 4 GiB. Run heavy work sequentially.
 
 ```sh
 systemd-run --user --scope --quiet -p CPUQuota=100% -p MemoryMax=1G godot --headless --path native --script res://tests.gd
@@ -50,7 +54,7 @@ systemd-run --user --scope --quiet -p CPUQuota=100% -p MemoryMax=2G scripts/pack
 node --test tests/engine.test.mjs tests/server.test.mjs
 ```
 
-The source-tree launcher saves to ignored `.data/native`; the executable alone defaults to adjacent `dotworld-data`. Set `DOTWORLD_DATA_DIR` to choose another allowed-drive location. Private conversation/snapshot files are never committed. The bridge does not copy credentials, access tokens, or browser cookies.
+The source-tree launcher saves to ignored `.data/native`; the executable alone defaults to Godot’s writable `user://` directory. The Linux portable launcher keeps adjacent `dotworld-data` for compatibility. Set `DOTWORLD_DATA_DIR` to choose another allowed-drive location. Private conversation/snapshot files are never committed. The bridge does not copy credentials, access tokens, or browser cookies.
 
 ## Server and full-world plan
 

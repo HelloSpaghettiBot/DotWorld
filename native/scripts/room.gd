@@ -247,6 +247,7 @@ func _process(delta):
  var input=Vector2.ZERO
  if interactive and not typing:
   input=Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W))).normalized()
+  input=(input+preload('res://scripts/touch_controls.gd').movement()).limit_length()
  var moving=false
  if input.length()>0:
   route.clear()

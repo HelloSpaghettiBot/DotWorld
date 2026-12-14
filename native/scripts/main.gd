@@ -66,7 +66,8 @@ func _ready():
 	Engine.max_fps=30
 	get_tree().auto_accept_quit=false
 	data_dir=OS.get_environment('DOTWORLD_DATA_DIR')
-	if data_dir.is_empty(): data_dir=OS.get_executable_path().get_base_dir().path_join('dotworld-data')
+	if data_dir.is_empty(): data_dir=OS.get_user_data_dir()
+	if not _desktop_bridge_available(): chat_delivery='Actual Dot chat is currently supported by the Linux desktop bridge. This platform has local gameplay and saves; cross-device Dot connection is still in development.'
 	DirAccess.make_dir_recursive_absolute(data_dir)
 	var file=data_dir.path_join('home.json')
 	var saved=JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
@@ -206,7 +207,7 @@ func _build_ui():
 	stats.add_child(balance)
 	needs_label=_label('',16,Color('#dfcfe7'))
 	stats.add_child(needs_label)
-	var minimize=_button('Hide to tray',_hide_to_tray,Color('#ded3ee'))
+	var minimize=_button('Save & quit' if OS.has_feature('android') else 'Hide to tray',_quit_application if OS.has_feature('android') else _hide_to_tray,Color('#ded3ee'))
 	minimize.position=Vector2(1260,113)
 	ui.add_child(minimize)
 	status_label=_label('',14,Color('#cfbfdd'))
@@ -274,16 +275,51 @@ func _build_ui():
 			chat_overlay.input.release_focus())
 	chat_overlay.conversation_requested.connect(func(): _open_actual_dot())
 	# Menus remain above chat; room chat is always available after closing them.
+	if OS.has_feature('android') or '--touch-preview' in OS.get_cmdline_user_args():
+		var touch=preload('res://scripts/touch_controls.gd').new()
+		ui.add_child(touch)
+		touch.camera_changed.connect(_touch_camera)
+		touch.interact.connect(func():
+			var event=InputEventKey.new()
+			event.pressed=true
+			event.physical_keycode=KEY_E
+			if prism.active: prism._unhandled_input(event)
+			elif neighborhood.active: neighborhood._unhandled_input(event))
+		chat_overlay.collapsed=true
+		chat_overlay.fold.text='+'
+		chat_overlay.body.hide()
+		chat_overlay.chat_panel.reset_size()
 	ui.move_child(panel,-1)
 
+func _touch_camera(turn, tilt, zoom):
+	if panel.visible: return
+	if prism.active:
+		prism.yaw+=turn
+		prism.pitch=clampf(prism.pitch+tilt,0.25,1.2)
+		prism.distance=clampf(prism.distance+zoom,7,27)
+	elif neighborhood.active:
+		neighborhood.camera_yaw+=turn
+		neighborhood.camera_pitch=clampf(neighborhood.camera_pitch+tilt,0.16,1.15)
+		neighborhood.camera_distance=clampf(neighborhood.camera_distance+zoom,4,24)
+	else:
+		room.angle+=turn
+		room.pitch=clampf(room.pitch+tilt,0.25,1.2)
+		room.distance=clampf(room.distance+zoom,6,17)
+		room._update_camera()
+
 func _update_chat():
-	if is_instance_valid(chat_overlay): chat_overlay.update_conversation(chat_messages,chat_delivery,not chat_request.is_empty())
+	if is_instance_valid(chat_overlay):
+		chat_overlay.update_conversation(chat_messages,chat_delivery,not chat_request.is_empty())
+		if not _desktop_bridge_available():
+			chat_overlay.send.disabled=true
+			chat_overlay.send.text='Offline'
+		chat_overlay.input.editable=_desktop_bridge_available()
 
 func _refresh():
 	title_label.text=state.name+' · Dot World'
 	balance.text='Level '+str(Local.level(state))+'     '+str(int(state.coins))+' petals'
 	needs_label.text='Food '+str(int(state.food))+'   Joy '+str(int(state.joy))+'   Energy '+str(int(state.energy))
-	status_label.text='Connected to your Dot home' if online else 'Saved on this PC  ·  Cloud sync unavailable'
+	status_label.text='Connected to your Dot home' if online else 'Saved on this device  ·  Cloud sync unavailable'
 	room.set_appearance(state)
 	for label in [title_label,subtitle,status_label,balance,needs_label]:
 		label.add_theme_color_override('font_outline_color',Color('#282b30'))
@@ -642,6 +678,11 @@ func _journal():
 	_text('These local memories can be read by your actual Dot through its connected computer when you send a message. Cloud journal sync is not available yet.')
 
 func _connect_panel():
+	panel_body.add_child(_button('Settings & quit',func(): _open('settings'),Color('#d5cbea')))
+	if not _desktop_bridge_available():
+		_text(chat_delivery)
+		_text('Your Dot, house, wardrobe, trails, games and achievements save on this device. Cloud save transfer, the Android widget and multiplayer are not available yet.')
+		return
 	_text('DotLink local command interface is available through your actual Dot’s connected computer. Hosted MCP Events still need account/deployment verification.')
 	_text('Your actual Dot can talk with you here through its signed-in ChatGPT desktop conversation and connected computer.')
 	_text('Your room and game progress are saved on this PC. Cloud game-save synchronization is not available in this Linux build yet. Your existing server home stays separate.')
@@ -653,6 +694,9 @@ func _connect_panel():
 	panel_body.add_child(_button('Our shared milestones',func(): _open('journal'),Color('#ddd1e7')))
 
 func _talk_panel():
+	if not _desktop_bridge_available():
+		_text(chat_delivery)
+		return
 	_text('Your actual ChatGPT dot, at home with you. Keep ChatGPT open on this computer to talk together.')
 	_text(chat_delivery)
 	for message in chat_messages.slice(maxi(0,chat_messages.size()-8)):
@@ -679,17 +723,26 @@ func _talk_panel():
 			_fill_panel(),Color('#e8d6c4')))
 	panel_body.add_child(_button('Our life together',func(): _open('journal'),Color('#dedcbd')))
 
+func _desktop_bridge_available():
+	return OS.get_name()=='Linux' and not OS.has_feature('android') and DisplayServer.get_name()=='X11'
+
 func _bridge_script():
 	var helper=ProjectSettings.globalize_path('res://scripts/dot_bridge.py')
 	if OS.has_feature('standalone') or OS.has_feature('release'): helper=OS.get_executable_path().get_base_dir().path_join('dot_bridge.py')
 	return helper
 
 func _open_actual_dot(call_voice=false):
+	if not _desktop_bridge_available():
+		notify(chat_delivery)
+		return
 	var helper=_bridge_script()
 	if FileAccess.file_exists(helper): OS.create_process('/usr/bin/python3',PackedStringArray([helper,'--data',data_dir,'--call' if call_voice else '--open-only']))
 	else: notify('The desktop Dot handoff helper is missing.')
 
 func _send_dot_message(text):
+	if not _desktop_bridge_available():
+		notify(chat_delivery)
+		return false
 	text=text.strip_edges()
 	if text.is_empty() or text.length()>6000:
 		notify('Enter a message of up to 6,000 characters.')
@@ -746,6 +799,7 @@ func _poll_dot_reply():
 	if tab=='talk' and panel.visible: _fill_panel()
 
 func _start_dotlink():
+	if OS.get_name()!='Linux' or OS.has_feature('android'): return
 	var helper=ProjectSettings.globalize_path('res://scripts/dotlink.py')
 	if OS.has_feature('release') or OS.has_feature('standalone'): helper=OS.get_executable_path().get_base_dir().path_join('dotlink.py')
 	if not FileAccess.file_exists(helper): return
@@ -913,12 +967,12 @@ func _dotlink_arrived(success):
 		_finish_dotlink(command,result)
 
 func _settings_panel():
-	_text('Dot World lives beside your clock while the window is hidden. Click its tray icon to bring it home.')
+	_text('Use Save & quit to close the Android app.' if OS.has_feature('android') else 'Dot World lives beside your clock while the window is hidden. Click its tray icon to restore it.')
 	panel_body.add_child(_button('Notifications: '+('on' if notifications_enabled else 'off'),func():
 		notifications_enabled=not notifications_enabled
 		_save()
 		_fill_panel(),Color('#d8d4ea')))
-	panel_body.add_child(_button('Send a test notification',func(): _desktop_notification('Dot World','Your Dot’s living space is ready in the system tray.'),Color('#d4e0c3')))
+	if OS.get_name()=='Linux': panel_body.add_child(_button('Send a test notification',func(): _desktop_notification('Dot World','Your Dot’s living space is ready in the system tray.'),Color('#d4e0c3')))
 	panel_body.add_child(_button('Quit Dot World',_quit_application,Color('#e8cbd2')))
 
 func _room_action(kind):
@@ -996,6 +1050,8 @@ func _cloud_connected(home):
 
 func _save():
 	if is_instance_valid(prism) and prism.active:_save_prism_position()
+	# Publish observations before a persisted completion can be read by DotLink.
+	if is_instance_valid(prism) and is_instance_valid(neighborhood): _write_world_snapshot()
 	var file=FileAccess.open(data_dir.path_join('home.tmp'),FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
@@ -1052,11 +1108,25 @@ func _unhandled_input(event):
 		if event.keycode==KEY_ESCAPE: _open('home')
 
 func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if not state.is_empty(): _save()
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		if panel.visible: _open('home')
+		else: _quit_application()
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		if tray_ready: _hide_to_tray()
 		else: _quit_application()
 
 func _start_tray():
+	if OS.get_name() in ['Windows','macOS']:
+		var indicator=StatusIndicator.new()
+		indicator.icon=preload('res://assets/icon.svg')
+		indicator.tooltip='Dot World — click to restore your Dot'
+		indicator.pressed.connect(func(_button,_position): _show_window())
+		add_child(indicator)
+		tray_ready=not indicator.get_rect().size==Vector2.ZERO
+		return
+	if OS.get_name()!='Linux' or OS.has_feature('android'): return
 	if FileAccess.file_exists(data_dir.path_join('tray-command.json')): DirAccess.remove_absolute(data_dir.path_join('tray-command.json'))
 	var helper=ProjectSettings.globalize_path('res://scripts/linux_tray.py')
 	if OS.has_feature('standalone') or OS.has_feature('release'):

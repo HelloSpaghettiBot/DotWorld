@@ -223,6 +223,7 @@ func _process(delta):
  var focus=get_viewport().gui_get_focus_owner()
  if interactive and not (focus is LineEdit or focus is TextEdit):
   var input=Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))-float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))-float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))).normalized()
+  input=(input+preload('res://scripts/touch_controls.gd').movement()).limit_length()
   move=Vector2(cos(yaw),-sin(yaw))*input.x+Vector2(sin(yaw),cos(yaw))*input.y
  if move.length()>0:
   cancel_route()
