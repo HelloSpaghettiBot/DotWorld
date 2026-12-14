@@ -29,6 +29,20 @@ Desktop widget mode uses the same live world, avatar, pending chat and save as t
 
 The Linux actual-Dot visible-app bridge remains the existing transport. Adding widget mode does not establish a new transport for Windows, macOS or Android, or make the calibrated Linux bridge universally compatible.
 
+## Android connection work (unreleased and incomplete)
+
+The owner explicitly made independent Android actual-Dot connectivity the immediate priority. Desktop tests are not an Android completion gate.
+
+A native mail-channel implementation now uses the same Godot TLS, SMTP, IMAP, MIME and request/command code on Android and desktop. It runs on the player's own device and talks directly to the player's mail provider. It has no Linux helper, developer relay, hosted game backend or owner account. Android's export now requests INTERNET permission.
+
+The first provider implementation is Gmail: verified implicit TLS to smtp.gmail.com:465 and imap.gmail.com:993, session-only app password, one configured Dot recipient, read-only inbox search and PEEK retrieval. Mailbox access is powerful even though the app requests only matching game replies; this is an experimental setup, not a completed public OAuth onboarding flow. The player must have their actual Dot's Email channel enabled, and the sending address must be the one used for ChatGPT. Email availability and Gmail app-password eligibility are account prerequisites. This is not a universal connection for every ChatGPT account.
+
+Replies require the configured sender, exact In-Reply-To ID, Gmail's receiver-side DMARC pass/alignment and matching bounded JSON payload. A mailbox authentication result is channel evidence, not a cryptographically verified native Dot ID. Only movement, marker interaction and goal-setting commands are accepted, with durable deterministic IDs and the existing local effect/arrival receipts. Nothing from an email executes as code. The connection screen saves addresses but not the app password; a restart requires entering it locally again and resumes waiting without automatically resending.
+
+Email is asynchronous. It does not provide streamed voice, continuously observed task activity or Android background/AppWidget delivery. Public downloads remain labelled incomplete until a real Android game message → own actual Dot → in-game reply and command effect is verified. Synthetic protocol fixtures and TLS/greeting probes are explicitly insufficient for that gate.
+
+The repository does not contain a configured player mail credential or verified Dot mail address. A live authenticated mail round trip is still outstanding; do not call this work done.
+
 Sources:
 - https://developers.openai.com/api/docs/guides/secure-mcp-tunnels
 - https://learn.chatgpt.com/docs/dots/computers-and-apps

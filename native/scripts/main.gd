@@ -67,13 +67,19 @@ var full_window_position := Vector2i.ZERO
 var full_window_mode := Window.MODE_WINDOWED
 var full_window_minimum := Vector2i.ZERO
 var full_window_pinned := false
+var dot_mail
+var chat_transport := 'desktop'
+var chat_binding := ''
+var mail_profile := {}
+var mail_verified := false
+var mail_status_label: Label
 
 func _ready():
 	Engine.max_fps=30
 	get_tree().auto_accept_quit=false
 	data_dir=OS.get_environment('DOTWORLD_DATA_DIR')
 	if data_dir.is_empty(): data_dir=OS.get_user_data_dir()
-	if not _desktop_bridge_available(): chat_delivery='Actual Dot chat is currently supported by the Linux desktop bridge. This platform has local gameplay and saves; cross-device Dot connection is still in development.'
+	if not _desktop_bridge_available(): chat_delivery='Open Connect to set up your own Dot. The native mail channel is experimental; actual-Dot delivery on this platform is not yet verified.'
 	DirAccess.make_dir_recursive_absolute(data_dir)
 	var file=data_dir.path_join('home.json')
 	var saved=JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
@@ -95,6 +101,16 @@ func _ready():
 	chat_request=saved.get('chat_request','')
 	if not chat_request.is_empty(): chat_delivery='Waiting for your actual Dot’s connected-computer reply. Open My Dot for controls.'
 	chat_reply_seen=saved.get('chat_reply_seen','')
+	chat_transport=saved.get('chat_transport','desktop')
+	chat_binding=saved.get('chat_binding','')
+	mail_profile=saved.get('mail_profile',{})
+	mail_verified=saved.get('mail_verified',false)
+	if chat_transport=='mail':chat_delivery='Mail channel locked. Enter your own mail app password in Connect to resume.'
+	dot_mail=preload('res://scripts/dot_mail.gd').new()
+	add_child(dot_mail)
+	dot_mail.status_changed.connect(_mail_status)
+	dot_mail.reply_received.connect(_accept_mail_reply)
+	for directory in ['dotlink/inbox','dotlink/receipts','dotlink/activity-inbox']:DirAccess.make_dir_recursive_absolute(data_dir.path_join(directory))
 	local_conflicts=saved.get('local_conflicts',[])
 	at_neighborhood=saved.get('at_neighborhood',true) if int(saved.get('world_view_version',0))>=2 else true
 	world_goal=saved.get('world_goal','')
@@ -375,10 +391,13 @@ func _touch_camera(turn, tilt, zoom):
 func _update_chat():
 	if is_instance_valid(chat_overlay):
 		chat_overlay.update_conversation(chat_messages,chat_delivery,not chat_request.is_empty())
-		if not _desktop_bridge_available():
+		if not _chat_available():
 			chat_overlay.send.disabled=true
-			chat_overlay.send.text='Offline'
-		chat_overlay.input.editable=_desktop_bridge_available()
+			chat_overlay.send.text='Connect'
+		chat_overlay.input.editable=_chat_available()
+
+func _chat_available():
+	return dot_mail.account_ready if chat_transport=='mail' else _desktop_bridge_available()
 
 func _refresh():
 	title_label.text=state.name+' · Dot World'
@@ -749,9 +768,9 @@ func _journal():
 func _connect_panel():
 	panel_body.add_child(_button('Settings & quit',func(): _open('settings'),Color('#d5cbea')))
 	_text('Dot World is a standalone game and widget. Your world and saves live on your device, with no Dot World hosting account required.')
+	_mail_panel()
 	if not _desktop_bridge_available():
-		_text(chat_delivery)
-		_text('The connection to your own actual Dot still needs verification on this platform. Android’s home-screen widget and multiplayer are unfinished.')
+		_text('This platform’s actual-Dot round trip is still unverified. Android’s home-screen widget and multiplayer are unfinished.')
 		return
 	_text('Dot World runs on your device, with no Dot World server or shared account. Your own Dot uses your own signed-in ChatGPT app and connected-computer permission.')
 	_text('Your actual Dot can talk with you here through its signed-in ChatGPT desktop conversation and connected computer.')
@@ -760,8 +779,111 @@ func _connect_panel():
 	_text('The game renders natively. No ChatGPT password or API key is stored in the game. The desktop conversation bridge needs ChatGPT open at its verified window size.')
 	panel_body.add_child(_button('Your actual Dot conversation',func(): _open('talk'),Color('#e4cbdc')))
 	panel_body.add_child(_button('Our shared milestones',func(): _open('journal'),Color('#ddd1e7')))
+	if chat_transport!='desktop':panel_body.add_child(_button('Use Linux desktop handoff',func():
+		if not chat_request.is_empty():
+			notify('Stop waiting for the current message before changing channels.')
+			return
+		dot_mail.disconnect_account()
+		chat_transport='desktop'
+		chat_delivery='Actual Dot conversation uses the signed-in ChatGPT desktop app.'
+		_save()
+		_update_chat()
+		_fill_panel()))
+
+func _mail_panel():
+	_text('Experimental mail connection · Windows, Android, macOS and Linux')
+	_text('Use your actual Dot’s existing @dotmail.com address and the Gmail address you use for ChatGPT. Your Dot must have Email enabled in its ChatGPT profile. Replies arrive here by email; this is asynchronous, not live voice or activity streaming.')
+	_text('The app connects directly to Gmail over verified TLS. It searches for replies to this game request; it never deletes mail or marks it read. Your mail app password stays in memory for this session and is not saved. Do not enter your ChatGPT or ordinary Google password.')
+	mail_status_label=_label(dot_mail.status+'\n'+('A matching Dot reply was previously received on this device.' if mail_verified else 'Actual-Dot connection is not verified yet.'),17)
+	mail_status_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	mail_status_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	panel_body.add_child(mail_status_label)
+	var owner=LineEdit.new()
+	owner.placeholder_text='Your Gmail address used for ChatGPT'
+	owner.text=mail_profile.get('owner','')
+	owner.max_length=254
+	panel_body.add_child(owner)
+	var address=LineEdit.new()
+	address.placeholder_text='Your own Dot’s email address'
+	address.text=mail_profile.get('dot','')
+	address.max_length=254
+	panel_body.add_child(address)
+	var password=LineEdit.new()
+	password.placeholder_text='Gmail app password · session only'
+	password.secret=true
+	password.max_length=256
+	panel_body.add_child(password)
+	panel_body.add_child(_button('Connect my mail account',func():
+		var candidate={'owner':owner.text.strip_edges().to_lower(),'dot':address.text.strip_edges().to_lower()}
+		if not chat_request.is_empty() and (chat_transport!='mail' or preload('res://scripts/dot_mail_protocol.gd').binding(candidate)!=chat_binding):
+			notify('Stop waiting for the previous message before changing the connected account or Dot.')
+			return
+		if dot_mail.connect_account(owner.text,address.text,password.text):
+			if candidate!=mail_profile:mail_verified=false
+			chat_transport='mail'
+			mail_profile=candidate
+			password.clear()
+			_save()
+			_update_chat(),Color('#c9ddc4'),dot_mail.is_busy()))
+	panel_body.add_child(_button('Gmail app password setup',func(): OS.shell_open('https://support.google.com/accounts/answer/185833')))
+	if dot_mail.account_ready:panel_body.add_child(_button('Disconnect mail on this device',func(): dot_mail.disconnect_account()))
+	if not chat_request.is_empty():panel_body.add_child(_button('Stop waiting for current reply',_stop_chat_wait))
+
+func _stop_chat_wait():
+	chat_request=''
+	chat_binding=''
+	dot_mail.stop_waiting()
+	chat_delivery='Stopped waiting here. Your Dot may still finish its task.'
+	_save()
+	_update_chat()
+	if panel.visible:_fill_panel()
+
+func _mail_status(text):
+	if is_instance_valid(mail_status_label):mail_status_label.text=text
+	if chat_transport!='mail':return
+	chat_delivery=text
+	if dot_mail.account_ready and not chat_request.is_empty() and dot_mail.pending.is_empty():
+		if preload('res://scripts/dot_mail_protocol.gd').binding(mail_profile)==chat_binding:dot_mail.resume_request(chat_request)
+	_update_chat()
+	# Keep typed setup fields in place while the network check completes.
+
+func _accept_mail_reply(reply):
+	var protocol=preload('res://scripts/dot_mail_protocol.gd')
+	if chat_transport!='mail' or not DotProtocol.accept_reply(reply,chat_request) or protocol.binding(dot_mail.profile)!=chat_binding:return
+	var queued=0
+	for index in range(reply.get('commands',[]).size()):
+		var command=reply.commands[index]
+		if not protocol.valid_command(command):return
+		var id=(chat_request+':mail-command:'+str(index)).sha256_text().substr(0,32)
+		var args=command.arguments.duplicate(true)
+		args.event_id=id
+		var path=data_dir.path_join('dotlink/inbox/'+id+'.json')
+		if not FileAccess.file_exists(path) and not dotlink_receipts.has(id):
+			if not preload('res://scripts/dotlink_runtime.gd').atomic_json(path,{'id':id,'tool':command.tool,'arguments':args}):
+				notify('Dot replied, but its game command could not be saved. Check device storage.')
+				return
+		queued+=1
+	chat_messages.append({'role':'assistant','source':'actual_chatgpt_dot','channel':'mail','text':reply.text,'id':chat_request,'at':Time.get_unix_time_from_system()})
+	chat_messages=chat_messages.slice(maxi(0,chat_messages.size()-60))
+	chat_request=''
+	chat_binding=''
+	mail_verified=true
+	chat_delivery='Matching authenticated email reply received from your configured Dot.'+(' '+str(queued)+' game commands queued; completion is recorded separately.' if queued else '')
+	_save()
+	_update_chat()
+	chat_overlay.show_reply(reply.text)
+	room.pet()
+	_desktop_notification('Your Dot replied','A reply from your own Dot is waiting in its living space.')
 
 func _talk_panel():
+	if chat_transport=='mail':
+		_text(chat_delivery)
+		panel_body.add_child(_button('Chat here',func():
+			_open('home')
+			chat_overlay.focus_chat()))
+		panel_body.add_child(_button('Mail connection settings',func(): _open('connect')))
+		if not chat_request.is_empty():panel_body.add_child(_button('Stop waiting here',_stop_chat_wait))
+		return
 	if not _desktop_bridge_available():
 		_text(chat_delivery)
 		return
@@ -808,6 +930,7 @@ func _open_actual_dot(call_voice=false):
 	else: notify('The desktop Dot handoff helper is missing.')
 
 func _send_dot_message(text):
+	if chat_transport=='mail':return _send_mail_message(text)
 	if not _desktop_bridge_available():
 		notify(chat_delivery)
 		return false
@@ -832,7 +955,34 @@ func _send_dot_message(text):
 	OS.create_process('/usr/bin/python3',PackedStringArray([_bridge_script(),'--data',data_dir]))
 	return true
 
+func _send_mail_message(text):
+	text=text.strip_edges()
+	if not dot_mail.can_send() or not chat_request.is_empty():
+		notify('Connect your own mail account before sending, or wait for the current reply.')
+		return false
+	if text.is_empty() or text.length()>6000:return false
+	var id=Crypto.new().generate_random_bytes(16).hex_encode()
+	var context={'world':preload('res://scripts/dotlink_runtime.gd').snapshot(self),'character':{'name':state.name,'level':Local.level(state),'food':state.food,'joy':state.joy,'energy':state.energy}}
+	chat_request=id
+	chat_binding=preload('res://scripts/dot_mail_protocol.gd').binding(mail_profile)
+	chat_messages.append({'role':'user','channel':'mail','text':text,'id':id,'at':Time.get_unix_time_from_system()})
+	if not _save():
+		chat_request=''
+		chat_binding=''
+		chat_messages.pop_back()
+		notify('The message was not sent because the local save could not be written.')
+		return false
+	if not dot_mail.send_message(id,text,context):
+		chat_request=''
+		chat_binding=''
+		chat_messages.pop_back()
+		_save()
+		return false
+	_update_chat()
+	return true
+
 func _poll_dot_reply():
+	if chat_transport=='mail':return
 	var status_file=data_dir.path_join('dot-bridge-status.json')
 	if FileAccess.file_exists(status_file):
 		var status=JSON.parse_string(FileAccess.get_file_as_string(status_file))
@@ -1092,10 +1242,13 @@ func _save():
 	if is_instance_valid(prism) and is_instance_valid(neighborhood): _write_world_snapshot()
 	var file=FileAccess.open(data_dir.path_join('home.tmp'),FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'widget_mode':widget_mode,'widget_pinned':widget_pinned,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
+		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'widget_mode':widget_mode,'widget_pinned':widget_pinned,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'chat_transport':chat_transport,'chat_binding':chat_binding,'mail_profile':mail_profile,'mail_verified':mail_verified,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
+		var write_error=file.get_error()
 		file.close()
+		if write_error!=OK:return false
 		FileAccess.set_unix_permissions(data_dir.path_join('home.tmp'),384)
-		DirAccess.rename_absolute(data_dir.path_join('home.tmp'),data_dir.path_join('home.json'))
+		return DirAccess.rename_absolute(data_dir.path_join('home.tmp'),data_dir.path_join('home.json'))==OK
+	return false
 
 func notify(text):
 	if is_instance_valid(toast_label): toast_label.text=text
@@ -1114,10 +1267,9 @@ func _process(delta):
 	if dotlink_poll>0.5:
 		dotlink_poll=0
 		_update_task_activity()
-		if dotlink_pid>0:
-			_poll_activity_reports()
-			_write_world_snapshot()
-			_poll_dotlink()
+		_poll_activity_reports()
+		_write_world_snapshot()
+		_poll_dotlink()
 	if world_save_time>5:
 		world_save_time=0
 		if is_instance_valid(neighborhood): _save()

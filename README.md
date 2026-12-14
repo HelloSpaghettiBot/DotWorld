@@ -6,6 +6,8 @@ Current development follows the standalone game/widget requirement: **no hosted 
 
 [Widget preview and verification](docs/VERIFICATION_STANDALONE_WIDGET.md).
 
+Android connection is now the immediate priority. Current source adds an **experimental native mail channel** shared with desktop: direct TLS to the player's Gmail and their own Dot email address, in-game chat and bounded local commands. Android emulator transport tests and 40 actual game checks passed using explicitly synthetic replies; real Gmail TLS/greeting probes also passed. It needs the player's local mail setup and Dot email eligibility; a real-account Android round trip remains outstanding. This does not complete cross-platform Dot connection or change the public 0.4.0 release. See [Android connection evidence](docs/ANDROID_DOT_CONNECTION.md).
+
 The local installation includes a **Dot World** desktop shortcut. Launch the built application with `outputs/native-linux/DotWorld.sh`, or the installed **Dot World** application-menu entry. The Linux build uses Godot's release runtime, not a browser. It includes a system tray beside the clock, hide/restore, notification settings, and local saves. Closing the window hides it when the tray is available; use the tray menu to quit.
 
 Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [platform prereleases](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.4.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
