@@ -1,4 +1,4 @@
-Dot World 0.2.0 — Linux early prototype
+Dot World 0.3.0 — Linux early prototype
 
 Run ./DotWorld.sh (or launch Play in the itch desktop app).
 A standalone Godot game; no browser is used to draw the game.
@@ -24,6 +24,14 @@ a portable copy uses the adjacent dotworld-data directory. Back this up
 before updating. Never upload that directory, conversation files or keys.
 Closing hides to the tray when available; use the tray menu to quit.
 
+New: graphical trail atlas, six landmarks, three neighbor requests, camp rest,
+four-lantern outdoor puzzle, earned decorations and an original three-court
+Prism Isles puzzle world. Use Trails & requests to begin; meet the NPCs
+to accept/complete requests. Level 2 opens the Prism Isles portal.
+In Prism Isles, turn numbered prisms to light all nine; each switch flips
+itself and its orthogonal neighbors. Guide pedestals offer free hints.
+Light each court to form the next bridge, then claim the Star Vault.
+
 Playable: home, care, free starter customization, outdoor exploration,
 visible gathering, cooking, starter puzzles/battles, memory, gardening
 and achievements. Multiplayer, hosted sync, rich adventure regions,
@@ -31,5 +39,5 @@ Android and its widget are unfinished. Linux x86_64 tested on KDE/NVIDIA;
 other desktop setups and bridge layouts are not yet verified.
 
 Third-party art and engine license notices are included in licenses/.
-Quaternius and Voxel Core Lab art packs used here are CC0.
+Quaternius, Voxel Core Lab and KayKit Dungeon Free 1.1 art used here is CC0.
 This is an unofficial community project, not an OpenAI product.

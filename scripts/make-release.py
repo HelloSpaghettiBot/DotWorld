@@ -6,7 +6,8 @@ import shutil
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='0.2.0'
+import re
+VERSION=re.search(r'^config/version="([^"]+)"', (ROOT/'native/project.godot').read_text(), re.M).group(1)
 name=f'DotWorld-{VERSION}-linux-x86_64'
 source=ROOT/'outputs/native-linux'
 destination=ROOT/'outputs/releases'/name

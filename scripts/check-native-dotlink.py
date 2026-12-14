@@ -67,6 +67,13 @@ with tempfile.TemporaryDirectory(dir=ROOT/'.data',prefix='dotlink-engine-') as t
             assert receipt['status']=='completed',receipt
             receipt,args=submit('write_journal',{'summary':'Isolated native integration check completed.'})
             assert receipt['status']=='completed',receipt
+            receipt,quest_args=submit('neighbor_request',{'neighbor':'nori','operation':'accept'})
+            assert receipt['status']=='completed',receipt
+            assert call('get_world_state',{})['runtime']['trail_chapter']['quests']['nori']=='active'
+            assert call('neighbor_request',quest_args)['status']=='completed'
+            time.sleep(.9)
+            receipt,_=submit('neighbor_request',{'neighbor':'nori','operation':'claim'})
+            assert receipt['status']=='failed',receipt
             xp=call('get_character_state',{})['xp']
             assert call('write_journal',args)['status']=='completed'
             assert call('get_character_state',{})['xp']==xp

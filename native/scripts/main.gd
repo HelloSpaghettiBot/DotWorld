@@ -1,4 +1,5 @@
 extends Node3D
+const Chapter=preload('res://scripts/world_chapter.gd')
 const Room = preload('res://scripts/room.gd')
 const Outdoor = preload('res://scripts/outdoor.gd')
 const Local = preload('res://scripts/local_state.gd')
@@ -8,6 +9,7 @@ const DotProtocol = preload('res://scripts/dot_protocol.gd')
 const Neighborhood = preload('res://scripts/neighborhood.gd')
 var room
 var outdoor
+var prism
 var cloud
 var state: Dictionary
 var catalog: Dictionary
@@ -58,6 +60,7 @@ var dotlink_running := false
 var roam_button: Button
 var activity_model=preload('res://scripts/dot_activity.gd').new()
 var activity_view := {}
+var trail_target := ''
 
 func _ready():
 	Engine.max_fps=30
@@ -71,6 +74,8 @@ func _ready():
 	if not saved is Dictionary:
 		saved={'state':Local.fresh(),'catalog':JSON.parse_string(FileAccess.get_file_as_string('res://assets/catalog.json')),'revision':0,'pending':[]}
 	state=saved.get('state',Local.fresh())
+	Chapter.ensure(state)
+	preload('res://scripts/prism_rules.gd').ensure(state)
 	catalog=saved.get('catalog',JSON.parse_string(FileAccess.get_file_as_string('res://assets/catalog.json')))
 	var bundled_catalog=JSON.parse_string(FileAccess.get_file_as_string('res://assets/catalog.json'))
 	if int(bundled_catalog.get('native_content_version',1))>int(catalog.get('native_content_version',1)): catalog=bundled_catalog
@@ -103,6 +108,12 @@ func _ready():
 	neighborhood.restore_position(saved.get('world_position',{}))
 	neighborhood.autonomy_enabled=saved.get('autonomy_enabled',true)
 	neighborhood.exploration_stops=saved.get('exploration_stops',[])
+	prism=preload('res://scripts/prism_world.gd').new()
+	add_child(prism)
+	prism.refresh(state)
+	prism.restore_position()
+	prism.chosen.connect(_prism_interact)
+	prism.navigation_finished.connect(_dotlink_arrived)
 	_update_task_activity()
 	cloud=Cloud.new()
 	add_child(cloud)
@@ -116,11 +127,16 @@ func _ready():
 		if '--trail-preview' in OS.get_cmdline_user_args():
 			neighborhood.restore_position({'x':38,'z':35})
 			neighborhood.camera_yaw=2.1
+	if '--prism-preview' in OS.get_cmdline_user_args():
+		state.world='puzzle'
+		state.xp=maxi(25,state.xp)
+		at_neighborhood=false
 	_refresh()
+	if '--atlas-preview' in OS.get_cmdline_user_args():_open('trails')
 	_update_chat()
-	if first_home and not '--smoke-test' in OS.get_cmdline_user_args() and not '--dotlink-check' in OS.get_cmdline_user_args(): _open('wardrobe')
+	if first_home and not '--capture' in OS.get_cmdline_user_args() and not '--smoke-test' in OS.get_cmdline_user_args() and not '--dotlink-check' in OS.get_cmdline_user_args() and not '--chapter-check' in OS.get_cmdline_user_args(): _open('wardrobe')
 	_save()
-	if not '--smoke-test' in OS.get_cmdline_user_args() and not '--capture' in OS.get_cmdline_user_args():
+	if not '--smoke-test' in OS.get_cmdline_user_args() and not '--capture' in OS.get_cmdline_user_args() and not '--chapter-check' in OS.get_cmdline_user_args():
 		if not '--dotlink-check' in OS.get_cmdline_user_args(): _start_tray()
 		_start_dotlink()
 	if '--smoke-test' in OS.get_cmdline_user_args(): _smoke_test()
@@ -206,6 +222,9 @@ func _build_ui():
 		_refresh(),Color('#d1dfd7'))
 	roam_button.position=Vector2(48,226)
 	ui.add_child(roam_button)
+	var trails=_button('Trails & requests',func(): _open('trails'),Color('#e4d29e'))
+	trails.position=Vector2(48,283)
+	ui.add_child(trails)
 	var dock=PanelContainer.new()
 	dock.position=Vector2(72,842)
 	dock.size=Vector2(1296,90)
@@ -269,7 +288,11 @@ func _refresh():
 	for label in [title_label,subtitle,status_label,balance,needs_label]:
 		label.add_theme_color_override('font_outline_color',Color('#282b30'))
 		label.add_theme_constant_override('outline_size',5)
-	neighborhood.active=at_neighborhood or state.world in ['meadow','moon']
+	prism.active=state.world=='puzzle'
+	prism.visible=prism.active
+	prism.interactive=tab=='home'
+	prism.refresh(state)
+	neighborhood.active=(at_neighborhood or state.world in ['meadow','moon']) and not prism.active
 	neighborhood.interactive=tab=='home'
 	room.interactive=tab=='home'
 	neighborhood.visible=neighborhood.active
@@ -307,7 +330,22 @@ func _refresh():
 		neighborhood.update_gates(state)
 		subtitle.text='Homegrove · WASD walk · Shift run · E use · Right/middle-drag rotate · Wheel zoom'
 
+	elif prism.active:
+		room.visible=false
+		room.interactive=false
+		room.set_process_unhandled_input(false)
+		outdoor.visible=false
+		prism.camera.make_current()
+		room.environment.background_mode=Environment.BG_COLOR
+		room.environment.background_color=Color('#14172f')
+		room.environment.ambient_light_color=Color('#939bcc')
+		room.environment.ambient_light_energy=0.65
+		room.environment.tonemap_exposure=0.9
+		room.environment.fog_enabled=false
+		outside_button.text='Return to Homegrove'
+		subtitle.text='Prism Isles · Light every prism · WASD walk · E use · Right/middle-drag orbit'
 	else:
+		room.environment.ambient_light_color=Color.WHITE
 		room.set_process_unhandled_input(true)
 		room.visible=true
 		outdoor.visible=false
@@ -316,6 +354,8 @@ func _refresh():
 	if panel.visible: _fill_panel()
 
 func _go_home():
+	if prism.active:_save_prism_position()
+	prism.cancel_route()
 	neighborhood.cancel_route()
 	if state.world!='home': await activity('travel',{'world':'home'})
 	at_neighborhood=false
@@ -323,6 +363,9 @@ func _go_home():
 	_save()
 
 func _toggle_neighborhood():
+	if prism.active:
+		await _leave_prism()
+		return
 	if neighborhood.active:
 		_go_home()
 		return
@@ -333,6 +376,9 @@ func _toggle_neighborhood():
 	_save()
 
 func _travel_from_neighborhood(destination):
+	if _is_chapter_target(destination):
+		await _chapter_interact(destination)
+		return
 	if destination.begins_with('gather:'):
 		await _gather_trail(destination)
 		return
@@ -351,8 +397,13 @@ func _travel_from_neighborhood(destination):
 		return
 	await activity('travel',{'world':destination})
 	if state.world!=destination: return
+	if destination=='puzzle':
+		prism.refresh(state)
+		prism.restore_position()
+		_open('home')
+		return
 	at_neighborhood=true
-	if destination in ['puzzle','rpg','memory']: _open('arcade')
+	if destination in ['rpg','memory']: _open('arcade')
 	elif destination=='garden': _open('garden')
 	elif destination=='kitchen': _open('kitchen')
 	else:
@@ -381,6 +432,7 @@ func _neighbor_panel():
 	var greetings={'pippa':'Welcome! Plant a berry in Homegrove Garden, tend it three times, and harvest four. Your first care badge opens the garden.','mallow':'I love berry bowls! Bring meadow ingredients to the kitchen and make something lovely for Dot.','nori':'Those arches lead to different kinds of adventures. Care for Dot, collect badges, and level up to open more paths.'}
 	_text(names.get(neighbor_id,'Neighbor')+' · Neighborhood NPC')
 	_text(greetings.get(neighbor_id,''))
+	_quest_card(neighbor_id)
 	if neighbor_id=='pippa':
 		_text('Garden goal: '+str(state.counts.get('harvest',0))+'/3 harvests for the gardener badge.')
 		panel_body.add_child(_button('Visit the garden',func(): _travel_from_neighborhood('garden'),Color('#d2e3bd')))
@@ -393,7 +445,9 @@ func _neighbor_panel():
 	panel_body.add_child(_button('Back to the neighborhood',func(): _open('home'),Color('#d5e3bc')))
 
 func _open(key):
-	if key!='home': neighborhood.cancel_route()
+	if key!='home':
+		neighborhood.cancel_route()
+		if is_instance_valid(prism):prism.cancel_route()
 	tab=key
 	panel.visible=key!='home'
 	_refresh()
@@ -405,7 +459,7 @@ func _fill_panel():
 	panel.position=Vector2(175,100) if tab=='wardrobe' else Vector2(270,160)
 	panel.get_child(0).custom_minimum_size=Vector2(1045,660) if tab=='wardrobe' else Vector2(855,485)
 	panel.size=Vector2(1090,710) if tab=='wardrobe' else Vector2(900,535)
-	var titles={'worlds':'Where shall we go?','wardrobe':'A little more like you','kitchen':'Made with love','arcade':'Time for a little fun','garden':'Homegrove Garden','neighbor':'A friendly face','achievements':'Look how you’ve grown','journal':'Your story, together','connect':'Bring your Dot home','settings':'Your little world, your way','talk':'You & your actual Dot'}
+	var titles={'trails':'Homegrove trail atlas','worlds':'Where shall we go?','wardrobe':'A little more like you','kitchen':'Made with love','arcade':'Time for a little fun','garden':'Homegrove Garden','neighbor':'A friendly face','achievements':'Look how you’ve grown','journal':'Your story, together','connect':'Bring your Dot home','settings':'Your little world, your way','talk':'You & your actual Dot'}
 	var row=HBoxContainer.new()
 	panel_body.add_child(row)
 	var label=_label(titles.get(tab,''),28)
@@ -413,6 +467,7 @@ func _fill_panel():
 	row.add_child(label)
 	row.add_child(_button('Close',func(): _open('home'),Color('#ebd6d3')))
 	match tab:
+		'trails': _trails()
 		'worlds': _worlds()
 		'wardrobe': _wardrobe()
 		'kitchen': _kitchen()
@@ -444,6 +499,7 @@ func _row_button(title,description,callback,locked=false):
 	row.add_child(_button('Locked' if locked else 'Choose',callback,Color('#dedbb7'),locked))
 
 func _worlds():
+	panel_body.add_child(_button('Homegrove trail atlas & neighbor requests',func(): _open('trails'),Color('#d7deb5')))
 	_text('A whole world to grow into. Different places, different ways to play.')
 	for w in catalog.worlds:
 		var world_id=w.id
@@ -455,6 +511,12 @@ func _worlds():
 				if badge.id==w.achievement: requirement+=' · Badge: '+badge.name
 		_row_button(w.name,requirement,func():
 			await activity('travel',{'world':world_id})
+			if state.world!=world_id:return
+			if world_id=='puzzle':
+				prism.refresh(state)
+				prism.restore_position()
+				_open('home')
+				return
 			at_neighborhood=true
 			if state.world in ['meadow','moon']: _open('home')
 			elif state.world in ['puzzle','rpg','memory']: _open('arcade')
@@ -475,12 +537,13 @@ func _wardrobe():
 		var choice=theme
 		themes.add_child(_button(theme.capitalize()+' room',func(): activity('profile',{'room_theme':choice}),Color('#e1d5e9')))
 	for item in catalog.items:
-		if item.cost<=0: continue
+		if item.cost<=0 and not item.get('quest_only',false): continue
 		var owned=state.owned.has(item.id)
 		var item_id=item.id
 		var kind='buy' if not owned else ('decorate' if item.slot=='furniture' else 'equip')
 		var text=('Place / put away' if item.slot=='furniture' else 'Wear') if owned else str(int(item.cost))+' petals · Level '+str(int(item.level))
-		_row_button(item.name,text,func(): activity(kind,{'item':item_id}),not owned and (Local.level(state)<item.level or state.coins<item.cost))
+		if item.get('quest_only',false) and not owned:text='Earn on the Homegrove trails'
+		_row_button(item.name,text,func(): activity(kind,{'item':item_id}),not owned and (item.get('quest_only',false) or Local.level(state)<item.level or state.coins<item.cost))
 
 func _kitchen():
 	_text('In your basket: '+str(state.inventory.berries)+' berries · '+str(state.inventory.grain)+' grain · '+str(state.inventory.mushrooms)+' mushrooms')
@@ -696,6 +759,7 @@ func _update_task_activity():
 	activity_view=activity_model.presentation(Time.get_unix_time_from_system())
 	neighborhood.set_task_activity(activity_view)
 	room.set_task_activity(activity_view)
+	if is_instance_valid(prism):prism.set_task_activity(activity_view)
 
 func _poll_activity_reports():
 	var folder=data_dir.path_join('dotlink/activity-inbox')
@@ -746,7 +810,22 @@ func _finish_dotlink(command,result):
 func _run_dotlink(command):
 	var args=command.arguments
 	match command.get('tool',''):
-		'move_to','interact':
+		'move_to','interact','neighbor_request':
+			if prism.active:
+				_open('home')
+				if command.tool=='interact' and args.target=='home':
+					await _leave_prism()
+					_finish_dotlink(command,{'message':'Returned to Homegrove.'})
+					return
+				var started=false
+				if command.tool=='move_to':started=prism.walk_to(Vector2(float(args.x),float(args.z)))
+				elif command.tool=='interact':started=prism.approach(args.target,false)
+				if not started:
+					_finish_dotlink(command,{'error':'That Prism destination is locked, blocked or unknown.'})
+					return
+				dotlink_active=command
+				dotlink_running=false
+				return
 			if not state.world in ['home','meadow','moon']:
 				if command.tool=='interact' and args.target=='home':
 					var result=await activity('travel',{'world':'home'},command.id)
@@ -761,6 +840,7 @@ func _run_dotlink(command):
 			_open('home')
 			var started=false
 			if command.tool=='move_to': started=neighborhood.walk_to(Vector2(float(args.x),float(args.z)),'Actual Dot command')
+			elif command.tool=='neighbor_request': started=neighborhood.approach('npc:'+args.neighbor,false,'Actual Dot command')
 			else: started=neighborhood.approach(args.target,false,'Actual Dot command')
 			if not started:
 				_finish_dotlink(command,{'error':'That destination is unknown, blocked, or unreachable.'})
@@ -789,10 +869,20 @@ func _dotlink_arrived(success):
 	if command.tool=='move_to':
 		_finish_dotlink(command,{'message':'Arrived at the requested Homegrove position.'})
 		return
+	if command.tool=='neighbor_request':
+		var result=await _chapter_action('quest_'+command.arguments.operation,{'id':command.arguments.neighbor},command.id)
+		_finish_dotlink(command,result)
+		return
 	var target=command.arguments.target
-	if target=='wardrobe':
+	if target.begins_with('prism:'):
+		var result=await _prism_interact(target,command.id)
+		_finish_dotlink(command,result)
+	elif target=='wardrobe':
 		_open('wardrobe')
 		_finish_dotlink(command,{'message':'Arrived at the wardrobe; character creator opened.'})
+	elif _is_chapter_target(target):
+		var result=await _chapter_interact(target,command.id)
+		_finish_dotlink(command,result)
 	elif target.begins_with('gather:'):
 		var result=await _gather_trail(target,command.id)
 		_finish_dotlink(command,result)
@@ -812,7 +902,11 @@ func _dotlink_arrived(success):
 		var result=await activity('travel',{'world':target},command.id)
 		if not result.has('error'):
 			at_neighborhood=target!='home'
-			if target in ['puzzle','rpg','memory']: _open('arcade')
+			if target=='puzzle':
+				prism.refresh(state)
+				prism.restore_position()
+				_open('home')
+			elif target in ['rpg','memory']: _open('arcade')
 			elif target=='garden': _open('garden')
 			elif target=='kitchen': _open('kitchen')
 			else: _open('home')
@@ -844,10 +938,10 @@ func _room_action(kind):
 
 func activity(action,args,command_id=""):
 	if busy: return {'error':'Another action is still running.'}
+	if not command_id.is_empty() and dotlink_receipts.has(command_id): return dotlink_receipts[command_id]
 	if not action in ['profile','equip','decorate'] and Time.get_ticks_msec()-last_action<800: return {'error':'Please wait a moment before the next action.'}
 	last_action=Time.get_ticks_msec()
 	busy=true
-	if not command_id.is_empty() and dotlink_receipts.has(command_id): return dotlink_receipts[command_id]
 	var event_id=command_id if not command_id.is_empty() else Crypto.new().generate_random_bytes(16).hex_encode()
 	var result
 	var previous_badges=state.achievements.duplicate()
@@ -901,6 +995,7 @@ func _cloud_connected(home):
 	_refresh()
 
 func _save():
+	if is_instance_valid(prism) and prism.active:_save_prism_position()
 	var file=FileAccess.open(data_dir.path_join('home.tmp'),FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
@@ -913,11 +1008,11 @@ func notify(text):
 	toast_time=5.0
 
 func _process(delta):
-	if neighborhood.active or room.visible:
+	if neighborhood.active or room.visible or prism.active:
 		if activity_view.get('source')=='actual_dot_report':status_label.text='Dot activity · '+str(activity_view.get('summary','')).substr(0,90)+(' · '+str(activity_view.active_count)+' tasks' if activity_view.active_count>1 else '')
-		else:status_label.text=('Activity update unavailable · ' if activity_view.get('connection')=='stale' else '')+('Local exploring' if neighborhood.active and neighborhood.autonomy_enabled else 'At home')+(' · '+world_goal.substr(0,55) if not world_goal.is_empty() else '')
+		else:status_label.text=('Prism Isles · '+str(_prism_cleared())+'/3 courts lit' if prism.active else ('Activity update unavailable · ' if activity_view.get('connection')=='stale' else '')+('Local exploring' if neighborhood.active and neighborhood.autonomy_enabled else 'At home')+(' · '+world_goal.substr(0,55) if not world_goal.is_empty() else ''))
 	if tray_hidden and DisplayServer.window_is_focused(): _show_window()
-	var active_camera=neighborhood.camera if neighborhood.active else (room.camera if room.visible else outdoor.camera)
+	var active_camera=prism.camera if prism.active else (neighborhood.camera if neighborhood.active else (room.camera if room.visible else outdoor.camera))
 	if is_instance_valid(active_camera) and get_viewport().get_camera_3d()!=active_camera: active_camera.make_current()
 	dotlink_poll+=delta
 	world_save_time+=delta
@@ -932,8 +1027,8 @@ func _process(delta):
 		world_save_time=0
 		if is_instance_valid(neighborhood): _save()
 	if is_instance_valid(chat_overlay):
-		var camera=neighborhood.camera if neighborhood.active else (room.camera if room.visible else outdoor.camera)
-		var point=neighborhood.dot.position+Vector3(0,0.85,0) if neighborhood.active else (room.dot.position+Vector3(0,0.8,0) if room.visible else Vector3(0,0.31,0))
+		var camera=prism.camera if prism.active else (neighborhood.camera if neighborhood.active else (room.camera if room.visible else outdoor.camera))
+		var point=prism.dot.position+Vector3(0,1,0) if prism.active else neighborhood.dot.position+Vector3(0,0.85,0) if neighborhood.active else (room.dot.position+Vector3(0,0.8,0) if room.visible else Vector3(0,0.31,0))
 		chat_overlay.track_dot(camera,point,not panel.visible)
 	bridge_poll+=delta
 	if bridge_poll>1:
@@ -1047,6 +1142,8 @@ func _smoke_test():
 	_open('arcade')
 	_open('achievements')
 	_open('journal')
+	_open('trails')
+	assert(neighborhood.visible and not room.visible)
 	_open('connect')
 	_open('garden')
 	var preserved=state.duplicate(true)
@@ -1089,3 +1186,98 @@ func _smoke_test():
 	_save()
 	print('Native smoke checks passed: room, UI panels, save path.')
 	get_tree().quit()
+
+
+func _is_chapter_target(target):
+	return target.begins_with('landmark:') or target.begins_with('seed_parcel:') or target.begins_with('lantern:') or target in ['picnic_pickup','picnic_deliver','camp_rest']
+
+func _chapter_action(action,args,command_id=''):
+	if not neighborhood.active:return {'error':'Go outside to use the trail landmarks.'}
+	var payload=args.duplicate(true)
+	payload.position={'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z}
+	return await activity(action,payload,command_id)
+
+func _chapter_interact(target,command_id=''):
+	var bits=target.split(':')
+	return await _chapter_action(bits[0],{'id':bits[1] if bits.size()>1 else ''},command_id)
+
+func _quest_card(id):
+	Chapter.ensure(state)
+	var quest=Chapter.QUESTS[id]
+	var status=state.chapter.quests[id]
+	_text(quest.name+' · '+status.capitalize())
+	_text(quest.description)
+	_text('Reward: '+quest.reward)
+	if status=='available':
+		panel_body.add_child(_button('Accept request',func(): _chapter_action('quest_accept',{'id':id}),Color('#d1e1b6')))
+	elif status=='active':
+		_text(Chapter.progress(state,id))
+		panel_body.add_child(_button('Complete request',func(): _chapter_action('quest_claim',{'id':id}),Color('#d1e1b6'),not Chapter.ready(state,id)))
+	else:_text('Thank you! Your keepsake is available in Dress up → home decorations.')
+
+func _trail_walk(id):
+	if not state.world in ['home','meadow','moon']:
+		notify('Return to Homegrove before following an atlas route.')
+		return
+	at_neighborhood=true
+	_open('home')
+	trail_target=id
+	var spec=Chapter.site(id)
+	if not neighborhood.approach('landmark:'+id):notify('This path is blocked. Move to the road and try again.')
+	else:notify('Following the trail to '+spec.name+'. Movement keys interrupt the route.')
+
+func _trails():
+	Chapter.ensure(state)
+	_text('Homegrove expedition · '+str(state.chapter.landmarks.size())+'/6 landmarks inspected. Select a map pin to walk there. The map marks places; inspect each sign in the world to record it.')
+	var map=preload('res://scripts/trail_map.gd').new()
+	map.discovered=state.chapter.landmarks
+	map.player=Vector2(neighborhood.dot.position.x,neighborhood.dot.position.z)
+	map.target=trail_target
+	panel_body.add_child(map)
+	map.selected.connect(_trail_walk)
+	for spec in Chapter.SITES:
+		var id=spec.id
+		_row_button(spec.name,('Inspected · ' if state.chapter.landmarks.has(id) else 'Uncharted · ')+spec.hint,func(): _trail_walk(id))
+	_text('Neighbor requests · Speak to Pippa, Mallow and Nori by their cottages to accept or complete requests.')
+	for id in ['pippa','mallow','nori']:
+		var neighbor=id
+		var q=Chapter.QUESTS[id]
+		_row_button(q.name,state.chapter.quests[id].capitalize()+' · '+Chapter.progress(state,id),func():
+			if not state.world in ['home','meadow','moon']:
+				notify('Return to Homegrove first.')
+				return
+			at_neighborhood=true
+			_open('home')
+			if not neighborhood.approach('npc:'+neighbor):notify('Walk to the village road first.'))
+	_text('Lantern grove: '+('Awakened — keepsake earned' if state.chapter.lantern_solved else ('Open — read the clue at the grove and light the lanterns in order' if state.chapter.quests.nori=='completed' else 'Finish Nori’s request to awaken the puzzle')))
+
+
+func _save_prism_position():
+	state.prism.position={'x':prism.dot.position.x,'z':prism.dot.position.z}
+
+func _prism_cleared():
+	var count=0
+	for board in state.prism.boards:
+		if board.cleared:count+=1
+	return count
+
+func _leave_prism():
+	_save_prism_position()
+	prism.cancel_route()
+	var result=await activity('travel',{'world':'home'})
+	if result.has('error'):return result
+	at_neighborhood=true
+	_open('home')
+	_save()
+	return {'message':'Returned to Homegrove.'}
+
+func _prism_interact(target,command_id=''):
+	if not prism.active:return {'error':'Enter Prism Isles first.'}
+	if target=='prism:exit':return await _leave_prism()
+	var bits=target.split(':')
+	if bits.size()<2:return {'error':'Unknown Prism object.'}
+	var action='prism_'+bits[1]
+	var args={'position':{'x':prism.dot.position.x,'z':prism.dot.position.z}}
+	if bits.size()>2:args.board=int(bits[2])
+	if bits.size()>3:args.index=int(bits[3])
+	return await activity(action,args,command_id)

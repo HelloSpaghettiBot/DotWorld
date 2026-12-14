@@ -27,3 +27,9 @@ Navigation blocks cottage footprints, the well, benches, tree trunks and river c
 Do not describe the current large terrain as a completed MMO or the old primitive art as accepted final art. Keep screenshot review and actual play checks ahead of expanding interface menus.
 
 The cottage bedroom now uses Quaternius walls, floor modules, bed, desk, wardrobe, shelving, lanterns and props, matching the outdoor art. It replaces the old baked Questopia interior in the current runtime. The camera orbits with right/middle drag and hides the near cutaway walls. Panels retain whichever scene the owner opened them from.
+
+## Separate portal universes — December 14
+
+The owner clarified that portal worlds can use their own art direction independently of the hub HUD. Prism Isles now uses selected models from [KayKit Dungeon Pack Free 1.1](https://kaylousberg.itch.io/kaykit-dungeon-pack): carved stone platforms, columns, arches, banners and a gold chest, lit in blue/violet above a void. This deliberately differs from Homegrove’s textured cottage landscape. The archive is CC0; the selected model/texture hashes and archive digest are in `native/assets/kaykit/PROVENANCE.json`, with the original license retained. No paid EXTRA or SOURCE models were used.
+
+The boot image uses the existing luls wordmark treatment: cream lettering, gold period and dark background. It replaces the engine splash; the included engine license remains.

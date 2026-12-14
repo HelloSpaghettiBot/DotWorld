@@ -4,6 +4,7 @@ signal neighbor_met(id: String)
 signal navigation_finished(success: bool)
 const Scenery=preload('res://scripts/world_scenery.gd')
 const Avatar=preload('res://scripts/avatar.gd')
+var chapter_visual
 var navigation=preload('res://scripts/world_navigation.gd').new()
 var scenery
 var camera: Camera3D
@@ -133,6 +134,9 @@ void fragment(){vec2 p=UV-vec2(0.5);float r=length(p);float swirl=sin(r*25.0-ata
  add_child(camera)
  camera_focus=dot.position+Vector3(0,0.7,0)
  _camera(1)
+ chapter_visual=preload('res://scripts/chapter_visual.gd').new()
+ add_child(chapter_visual)
+ chapter_visual.build(self)
  districts=Node3D.new()
  add_child(districts)
 
@@ -193,6 +197,8 @@ func _well():
  scenery.art.place(self,'props','Bucket_Wooden_1',Vector3(1.4,0,0.3),0,0.8)
 
 func update_gates(state):
+ preload('res://scripts/world_chapter.gd').ensure(state)
+ chapter_visual.refresh(state)
  play_style=state.get('play_style','curious')
  var key=Avatar.signature(state)
  if key!=appearance_key:
@@ -297,6 +303,11 @@ func _process(delta):
   var current=Vector2(dot.position.x,dot.position.z)
   var next=current.move_toward(route[0],delta*4.0)
   move=next-current
+  if not navigation.walkable(next):
+   var repaired=navigation.route(current,destination)
+   if repaired.is_empty():cancel_route()
+   else:route=repaired
+   return
   dot.position=Vector3(next.x,0,next.y)
   if next.distance_to(route[0])<0.04:route.remove_at(0)
   if route.is_empty():

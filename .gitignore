@@ -8,3 +8,6 @@ outputs/
 native/.godot/
 
 **/desktop.ini
+
+__pycache__/
+*.pyc

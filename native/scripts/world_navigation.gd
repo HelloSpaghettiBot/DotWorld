@@ -9,6 +9,18 @@ func _init():
  grid.cell_size=Vector2(CELL,CELL)
  grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
  grid.update()
+ # Prefer the authored roads on long atlas routes; off-road exploration remains possible.
+ for x in range(-256,257):
+  for z in range(-256,257):grid.set_point_weight_scale(Vector2i(x,z),3.0)
+ for n in range(-256,257):
+  _road_cell(Vector2(0,n*CELL))
+  var wx=n*CELL
+  var curve=smoothstep(25.0,55.0,absf(wx))*sin(wx*0.025)*9
+  _road_cell(Vector2(wx,curve))
+ for path in preload('res://scripts/world_chapter.gd').TRAILS:
+  for i in range(path.size()-1):
+   var steps=ceili(path[i].distance_to(path[i+1])/CELL)
+   for j in range(steps+1):_road_cell(path[i].lerp(path[i+1],float(j)/maxi(1,steps)))
  for rect in obstacles: add_obstacle(rect)
  # River crossings are restricted to the three physical bridges.
  for z in range(-256,257):
@@ -34,3 +46,10 @@ func route(start,target):
  var result=grid.get_point_path(cell(start),cell(target))
  if not result.is_empty() and result[-1].distance_to(target)>0.05:result.append(target)
  return result
+
+func _road_cell(p):
+ var center=cell(p)
+ for dx in range(-1,2):
+  for dz in range(-1,2):
+   var id=center+Vector2i(dx,dz)
+   if grid.region.has_point(id):grid.set_point_weight_scale(id,1.0)

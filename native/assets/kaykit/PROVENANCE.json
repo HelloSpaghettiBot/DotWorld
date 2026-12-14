@@ -1,0 +1,33 @@
+{
+  "source": "https://kaylousberg.itch.io/kaykit-dungeon-pack",
+  "edition": "Free 1.1",
+  "license": "CC0",
+  "archive_sha256": "6acb859d1aefae074f937d1e6f13656a7312b2bdb6d9f1232ebdade8d93d6a1c",
+  "files": {
+    "gltf/banner_patternA_blue.bin": "66c96fe3d32c09a0724d1da1bded9ad9c4af13ead1735a73165715cd56f91323",
+    "gltf/banner_patternA_blue.gltf": "1c16472feb0822a9968a55f85c3e22387d840b85111cc7a277a20501b1016284",
+    "gltf/banner_patternA_yellow.bin": "f90bc754cf28601309bbe643ce32e2aa3c766bae1ca730ea5528c601a5119727",
+    "gltf/banner_patternA_yellow.gltf": "20d4967981ece2694bfaec376be918853a4249f5ada4df52f2972fac542b70c6",
+    "gltf/chest_gold.bin": "b47929753acecb995bab5afa41233c0f87d78804c94878fc9977dc0390e9dbc4",
+    "gltf/chest_gold.gltf": "91d388b9bc142a37064d1ad0b3e096205b616ea4a84146873b20eb88deffbeef",
+    "gltf/column.bin": "e82740f9fda6b695caf0c956c7d74ae31db307eaa344cdd75fe548fd0482387e",
+    "gltf/column.gltf": "2208960efa3f835a4dbd87e7ed942a81f57f7eb793388d5db65590c5936a8403",
+    "gltf/dungeon_texture.png": "ceb331d6ed53273da5e26808560bca8496f8f6ebc12d83b570c0e317560f1d03",
+    "gltf/floor_tile_large.bin": "d4649c85286ff59fbf4b3fc8e5b228dc63ee2bb6914dbe716ca88acc9937ab23",
+    "gltf/floor_tile_large.gltf": "c9c8807b44e18ecf1cb058b45f237008a23503e95e2d2282498730c87a734af1",
+    "gltf/floor_tile_small_decorated.bin": "20b83230dd5afe702583534c0220f1806f50bf9211281bb2ce2d369a75529274",
+    "gltf/floor_tile_small_decorated.gltf": "d83f93fb6a56df94bfc8d7ba65cc745e97f5a3f3f05c4120c05da6dde6a1642e",
+    "gltf/pillar_decorated.bin": "31146b0dbda9198f5cef7d94b2f02994c0aa2f7763b95a28198824b4ca4f1055",
+    "gltf/pillar_decorated.gltf": "e37f204f4dc911c8b5a0f13121aa7857026cd2b6d5e9a665dc67bcc247680342",
+    "gltf/rubble_large.bin": "688a0b95a2607ef536592ea2971301ed363767aa33ec93f9a3f79d074539fa64",
+    "gltf/rubble_large.gltf": "ec76b40daae2426b59a9e8cd4078f71280fa73ce1eb8c58a4d58d59a6b581b50",
+    "gltf/stairs_wide.bin": "0c45683ad3c434864b9beb436e8a28aab0edee963aa3d91a052b222c85eca64a",
+    "gltf/stairs_wide.gltf": "b2a1c1f88ff616ddbf5e8c59146fa6d00fcc52e8980c8956946d309461daea9d",
+    "gltf/torch_lit.bin": "1ac41275544c951d7db724b78452b5a27399718691b83de3c1ba727d8b9e5944",
+    "gltf/torch_lit.gltf": "2962691576e45f5b80debe2ce35f99d9f929f9d013ad9f7bc8e96341beef48e5",
+    "gltf/wall_arched.bin": "dc5518624c9e43dfe394d91adaab7785345f93d3649d768c1c1a0848ef31a7dd",
+    "gltf/wall_arched.gltf": "81ff13faf26cab5dafa68263a016e86d3eb77d234aba8440c252761e84ccf9ca",
+    "gltf/wall_doorway.bin": "e6fb2825c6f4d86f61aab8c7aab773826add3bc9be727dcdfe7510ab2792e785",
+    "gltf/wall_doorway.gltf": "0c3a76c0a92b541e103de3244468c2f22cf75d97242f4572a32119738b3e9427"
+  }
+}

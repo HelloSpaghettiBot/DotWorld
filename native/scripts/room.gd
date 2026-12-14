@@ -180,6 +180,13 @@ func set_appearance(state):
    child.queue_free()
   for item in furniture:
    match item:
+    'prism_trophy':art.place(extras,'props','Vase_4',Vector3(2,0.8,-3.3),0,0.55)
+    'orchard_planter':
+     art.place(extras,'props','Vase_2',Vector3(3,0,-2),0,0.8)
+     art.place(extras,'nature','Fern_1',Vector3(3,0.5,-2),0,0.7)
+    'picnic_keepsake':art.place(extras,'props','FarmCrate_Apple',Vector3(-2.8,0,2.7),0,0.55)
+    'trail_atlas':art.place(extras,'props','BookStand',Vector3(2.8,0,2.7),0,0.65)
+    'grove_lantern':art.place(extras,'props','Lantern_Wall',Vector3(1.8,2.1,-3.95),0,1.3)
     'plant':art.place(extras,'nature','Fern_1',Vector3(3.1,0,2.6),0,0.65)
     'books':art.place(extras,'props','Book_Stack_1',Vector3(-1.7,0,2.5),0,1)
     'lamp':art.place(extras,'props','CandleStick_Stand',Vector3(-3,0,1.8),0,0.9)

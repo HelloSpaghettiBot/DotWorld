@@ -150,6 +150,46 @@
       "slot": "hat",
       "cost": 0,
       "level": 1
+    },
+    {
+      "id": "orchard_planter",
+      "name": "Orchard planter",
+      "slot": "furniture",
+      "cost": 0,
+      "level": 1,
+      "quest_only": true
+    },
+    {
+      "id": "picnic_keepsake",
+      "name": "Picnic keepsake",
+      "slot": "furniture",
+      "cost": 0,
+      "level": 1,
+      "quest_only": true
+    },
+    {
+      "id": "trail_atlas",
+      "name": "Trail atlas",
+      "slot": "furniture",
+      "cost": 0,
+      "level": 1,
+      "quest_only": true
+    },
+    {
+      "id": "grove_lantern",
+      "name": "Grove lantern",
+      "slot": "furniture",
+      "cost": 0,
+      "level": 1,
+      "quest_only": true
+    },
+    {
+      "id": "prism_trophy",
+      "name": "Prism Star keepsake",
+      "slot": "furniture",
+      "cost": 0,
+      "level": 1,
+      "quest_only": true
     }
   ],
   "recipes": [
@@ -256,7 +296,32 @@
       "id": "neighbors",
       "name": "Hello, neighborhood!",
       "description": "Meet Pippa, Mallow, and Nori in Homegrove."
+    },
+    {
+      "id": "quest_pippa",
+      "name": "Seeds of friendship",
+      "description": "Complete Pippa\u2019s two-parcel request."
+    },
+    {
+      "id": "quest_mallow",
+      "name": "A picnic to remember",
+      "description": "Deliver Mallow\u2019s picnic to Riverbend and return."
+    },
+    {
+      "id": "quest_nori",
+      "name": "Our first atlas",
+      "description": "Inspect three settlements and complete Nori\u2019s request."
+    },
+    {
+      "id": "lantern_grove",
+      "name": "A light in the woods",
+      "description": "Awaken the four lanterns in the grove."
+    },
+    {
+      "id": "prism_chapter",
+      "name": "Light beyond the arch",
+      "description": "Light all three Prism courts and claim the Star Vault."
     }
   ],
-  "native_content_version": 4
+  "native_content_version": 6
 }

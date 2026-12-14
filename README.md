@@ -4,19 +4,25 @@ A standalone Linux living space for the owner's actual ChatGPT Dot. Home, care, 
 
 The local installation includes a **Dot World** desktop shortcut. Launch the built application with `outputs/native-linux/DotWorld.sh`, or the installed **Dot World** application-menu entry. The Linux build uses Godot's release runtime, not a browser. It includes a system tray beside the clock, hide/restore, notification settings, and local saves. Closing the window hides it when the tray is available; use the tray menu to quit.
 
-Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [Linux prerelease](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.2.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
+Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [Linux prerelease](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.3.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
 
 ![Homegrove world](docs/images/world.png)
 
 ![Rebuilt cottage room](docs/images/home.png)
 
+![Prism Isles — separate puzzle universe](docs/images/prism.png)
+
 ## Playable now
+
+- Graphical trail atlas, six persistent landmarks, three neighbor requests, a four-lantern outdoor puzzle, camp rest and four earned room keepsakes.
+- A separate Prism Isles universe: KayKit stone ruins floating above a blue void, three physical switch courts, unlocking bridges, hints/resets and a final Star Vault. Dot moves through the scene; progress and one-time rewards survive restart.
+- luls branded startup splash.
 
 - Rebuilt cottage bedroom using the same CC0 Quaternius art as the outside world, with floor movement and interactive furniture.
 - Continuous roughly 1 km² outdoor region with streamed terrain/foliage, textured CC0 itch.io cottages and props, hills, roads, river/bridges, three NPC neighbors and seven portal gates. Perspective camera: WASD/arrows walk, Shift run, Space jump, E use, right-drag orbit, wheel zoom.
 - Footless, bouncing Dot; care, XP, bond, petals, names, colors, hats/accessories, four rug themes and collectible decorations.
 - Visible trail gathering on the continuous landscape; arithmetic puzzles; turn-based woodland battles; cooking; ingredient fishing and shell guessing; twelve-card memory game; berry gardening.
-- Fourteen one-time badges, level and achievement gates, explicit outside-work milestone journal with one rewarded report per UTC day.
+- Nineteen one-time badges, level and achievement gates, explicit outside-work milestone journal with one rewarded report per UTC day.
 - Translucent MMO-style chat, Enter to focus/send, Escape to leave input, scrollable history, collapse, and speech bubbles following Dot. The Bubble button replays the latest saved actual reply.
 
 Art provenance and the next visual milestones: [ART_DIRECTION.md](docs/ART_DIRECTION.md). Distant settlements and shared-biome destinations still need their full authored quests and unique biome art.
@@ -52,4 +58,4 @@ The earlier Worker implements account-scoped D1 saves, optimistic revisions, an 
 
 GitHub and itch.io can distribute the executable; GitHub Pages/itch static hosting do not run the persistent backend. Free-tier backend portability still needs independent authentication and quota verification. No paid hosting account was purchased.
 
-See [world design](docs/WORLD_DESIGN.md), [roadmap](docs/ROADMAP.md), and [verification](docs/VERIFICATION.md). The complete large multiplayer world is still in development.
+See [the expedition chapter](docs/EXPEDITION_CHAPTER.md), [Prism Isles](docs/PRISM_ISLES.md), [world design](docs/WORLD_DESIGN.md), [roadmap](docs/ROADMAP.md), and [verification](docs/VERIFICATION.md). The complete large multiplayer world is still in development.

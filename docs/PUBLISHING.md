@@ -1,4 +1,12 @@
-# Dot World 0.2.0 distribution
+# Dot World distribution
+
+## 0.3.0 — trails and the Star Vault
+
+New Linux build, source and release notes are being updated to 0.3.0. The archive contains 16 explicit files, including the KayKit CC0 license. No owner save, conversation, desktop file or local credential is included.
+
+Archive SHA-256: `1aa604ba139649f7a8fd3de56841497d17b818d9fa79c3157476eb49ce063888`.
+
+## 0.2.0 — previous release
 
 Published December 14, 2026:
 

@@ -8,7 +8,7 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Walkable neighborhood, enterable home, three NPC neighbors, seven portal entrances.
 - [x] Consistent avatar/outfit model between room, neighborhood and gathering worlds.
 - [x] Care, cooking, gathering, number puzzles, turn-based battle, chance arcade activities, memory boards, berry gardening.
-- [x] Fourteen badges; level/achievement gates; local saves; outside milestone journal.
+- [x] Nineteen badges; level/achievement gates; local saves; outside milestone journal.
 - [x] Real actual-Dot desktop request/reply round trip, matching IDs and durable transcript.
 - [x] Translucent chat overlay, scrollback, Enter/send, focus handling and following speech bubbles.
 - [x] Linux StatusNotifierItem tray, hide/restore and notification settings.
@@ -21,7 +21,8 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Continuous roughly 1 km² first region, streamed fine terrain and foliage, distant hills, roads, river and bridge crossings.
 - [x] Perspective follow/orbit/zoom camera, running/jumping, terrain-following movement and camera obstruction checks.
 - [x] Outdoor gathering uses the same landscape and visible plant interactions.
-- [ ] Authored road network, unique settlement services and quest chains across the full first region.
+- [x] First authored trail branches, six landmarks, three neighbor request loops, unlockable camp rest and physical lantern puzzle.
+- [ ] Expand authored quests/services across the rest of the full region.
 - [ ] Distinct biomes, generator-version migration, resource regeneration and persistent discovered chunks.
 - [ ] Detailed animated character/outfit art matching the environment, visual action and puzzle regions.
 
@@ -33,7 +34,8 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Right/middle-drag rotation; menus preserve the current scene; duplicate top chat button removed.
 - [x] Tray supplies bitmap icon data; desktop shortcut installation.
 - [x] Live actual-Dot working/completed reports in the installed release; matching reply, unchanged rewards and visible work pose.
-- [ ] Persistent outside-game reporting instruction (Dot notes were read-only); public download/publication checks.
+- [x] Verified public GitHub, itch.io and luls Linux 0.2.0 downloads.
+- [ ] Persistent outside-game reporting instruction (Dot notes were read-only).
 
 ## Full house and neighborhood
 
@@ -49,7 +51,8 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Starter JRPG woodland battle rules.
 - [ ] Sword-and-staff-style action adventure: movement, melee, ranged magic, equipment, enemy telegraphs, dungeon rooms, bosses and drops.
 - [ ] D&D-inspired campaign world: character sheet, party roles, dice checks, branching quests, NPC relationships, combat encounters and campaign journal. Use an original setting and a documented ruleset.
-- [ ] Sliding/spatial puzzles, matching, hidden objects and authored puzzle chapters.
+- [x] First original physical switch-puzzle chapter: three Prism courts, bridges, hints, resets and final treasure, with its own KayKit art.
+- [ ] Sliding/spatial puzzles, matching, hidden objects and further authored chapters.
 - [ ] Skill fishing, rhythm, cooking sequences, obstacle courses and crafting.
 - [ ] Versioned procedural chunks, quests, resource regeneration and discovery persistence across content updates.
 

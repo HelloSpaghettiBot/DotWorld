@@ -108,6 +108,14 @@ class DotLinkTests(unittest.TestCase):
         self.assertTrue(self.call('report_activity', {**args, 'status': 'pretending'})['isError'])
         self.assertEqual(list(self.server.link.inbox.glob('*.json')), [])
 
+    def test_neighbor_request_requires_known_neighbor_and_operation(self):
+        args = {'neighbor': 'nori', 'operation': 'accept', 'event_id': '3' * 32}
+        self.assertTrue(self.call('neighbor_request', {**args, 'neighbor': 'unknown'})['isError'])
+        self.assertTrue(self.call('neighbor_request', {**args, 'operation': 'reward'})['isError'])
+        self.assertEqual(self.call('neighbor_request', args)['status'], 'queued')
+        self.assertEqual(self.call('neighbor_request', args)['status'], 'queued')
+        self.assertEqual(len(list(self.server.link.inbox.glob('*.json'))), 1)
+
     def test_task_report_requires_real_completion_fields(self):
         args = {'task_id': 'a-task', 'category': 'development', 'summary': 'Completed something', 'status': 'working', 'event_id': 'e' * 32}
         self.assertTrue(self.call('report_task_progress', args)['isError'])

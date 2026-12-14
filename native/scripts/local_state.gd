@@ -1,4 +1,5 @@
 extends RefCounted
+const Chapter=preload('res://scripts/world_chapter.gd')
 static func fresh():
 	return {'name':'Dot','handle':'','linked':false,'xp':0,'coins':30,'bond':0,'food':80,'joy':80,'energy':80,'color':'#a6d9bd','hat':'bare','accessory':'none','owned':['bare','none','tuft','ribbon'],'furniture':[],'world':'home','x':0,'y':0,'visited':['home'],'discoveries':[],'inventory':{'berries':4,'grain':2,'mushrooms':0,'crystals':0},'counts':{'care':0,'explore':0,'puzzle':0,'battle':0,'cook':0,'moments':0,'arcade':0},'achievements':[],'moments':[],'challenge':null,'combat':null}
 static func level(s): return 1+int(sqrt(float(s.xp)/25.0))
@@ -11,8 +12,17 @@ static func activity(original,action,args,catalog):
 	if not s.has('neighbors'): s.neighbors=[]
 	for starter in ['tuft','ribbon']:
 		if not s.owned.has(starter): s.owned.append(starter)
+	Chapter.ensure(s)
 	var message = ''
 	match action:
+		'prism_switch','prism_reset','prism_hint','prism_treasure':
+			var result=preload('res://scripts/prism_rules.gd').apply(s,action,args)
+			if result.has('error'):return result
+			message=result.message
+		'landmark','quest_accept','quest_claim','seed_parcel','picnic_pickup','picnic_deliver','camp_rest','lantern':
+			var result=Chapter.apply(s,action,args)
+			if result.has('error'):return result
+			message=result.message
 		'work_report':
 			var task_id=str(args.get('task_id','')).strip_edges()
 			var category=str(args.get('category',''))
@@ -43,7 +53,6 @@ static func activity(original,action,args,catalog):
 				s.bond+=3
 			message='A real memory kept together. '+('Your daily milestone reward was earned.' if rewarded else 'Saved; today’s milestone reward was already earned.')
 		'meet_neighbor':
-			if s.world!='home': return {'error':'Meet your neighbors in Homegrove.'}
 			var neighbor=args.get('neighbor','')
 			if not neighbor in ['pippa','mallow','nori']: return {'error':'Unknown neighbor.'}
 			if not s.neighbors.has(neighbor):
@@ -112,6 +121,7 @@ static func activity(original,action,args,catalog):
 				if i.id==args.item: item=i
 			if item.is_empty(): return {'error':'Unknown item.'}
 			if action=='buy':
+				if item.get('quest_only',false):return {'error':'Earn this keepsake by completing its trail request.'}
 				if s.owned.has(item.id): return {'error':'You already own this.'}
 				if level(s)<item.level or s.coins<item.cost: return {'error':'Earn more petals or unlock this level first.'}
 				s.coins-=item.cost

@@ -59,3 +59,7 @@ The actual Dot received a real request to review three project documents and rec
 The bedroom was rebuilt using the Quaternius art already used outdoors: walls/windows/floor modules, bed, desk, wardrobe, shelving, lanterns and props. Captures were inspected. Feet were removed from the shared avatar, and movement now bounces. A real right-button drag rotated the outdoor camera. Input release is handled even over UI; indoor orbit/pitch and cutaway walls use the same right/middle drag convention. An unreachable house marker was moved outside the navigation footprint and entry was checked in the engine.
 
 The duplicate upper chat button was removed. A badges panel was visually verified over the same outdoor scene. The desktop launcher symlink was installed and points to the physical allowed-drive package. The tray now exports six ARGB bitmap sizes, including exactly4096bytes for32×32. Its actual Dot icon was visible beside the KDE clock both before and after hiding the game. Hide produced IsUnMapped; tray activation restored IsViewable. Private desktop crops and matching reply/receipts remain in ignored local data.
+
+## Trails, Prism Isles and luls splash — December 14
+
+The 0.3.0 chapter is documented separately in [VERIFICATION_0.3.0.md](VERIFICATION_0.3.0.md): 139 rule checks, 127 real-engine chapter checks, 11 Python DotLink tests, Homegrove and Prism command/restart checks, source/release smoke, native splash inspection and rendered screenshots. The new puzzle world is one original three-court chapter, not the completed full portal game catalog.

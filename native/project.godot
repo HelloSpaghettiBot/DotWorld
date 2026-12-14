@@ -1,10 +1,15 @@
 config_version=5
 [application]
 config/name="Dot World"
-config/version="0.2.0"
+config/version="0.3.0"
 config/description="A little home for your actual ChatGPT dot"
 run/main_scene="res://main.tscn"
 config/icon="res://assets/icon.svg"
+boot_splash/show_image=true
+boot_splash/image="res://assets/luls-splash.png"
+boot_splash/bg_color=Color(0.0667, 0.0824, 0.1137, 1)
+boot_splash/stretch_mode=1
+boot_splash/minimum_display_time=1000
 config/features=PackedStringArray("4.6", "GL Compatibility")
 [display]
 window/size/viewport_width=1440

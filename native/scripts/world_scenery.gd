@@ -1,6 +1,7 @@
 extends Node3D
 const Art=preload('res://scripts/world_art.gd')
 const CHUNK=32
+const Chapter=preload('res://scripts/world_chapter.gd')
 var art=Art.new()
 var noise=FastNoiseLite.new()
 var ground_material: ShaderMaterial
@@ -33,7 +34,11 @@ func floor_height(x,z):
 
 func road_distance(x,z):
 	var curve=smoothstep(25.0,55.0,absf(x))*sin(x*0.025)*9
-	return minf(absf(x),absf(z-curve))
+	var distance=minf(absf(x),absf(z-curve))
+	var p=Vector2(x,z)
+	for path in Chapter.TRAILS:
+		for i in range(path.size()-1):distance=minf(distance,p.distance_to(Geometry2D.get_closest_point_to_segment(p,path[i],path[i+1])))
+	return distance
 
 func _ready():
 	var shader=Shader.new()
@@ -66,6 +71,7 @@ void fragment(){
 	_terrain(self,-640,-640,1280,16,-0.7)
 	_build_village()
 	_build_river()
+	_build_trails()
 	stream_at(Vector3(0,0,4))
 
 func _terrain(parent,ox,oz,size,step,offset=0.0):
@@ -174,7 +180,7 @@ func _build_chunk(key):
 	for i in range(65):
 		var x=key.x*CHUNK+rng.randf_range(0,CHUNK)
 		var z=key.y*CHUNK+rng.randf_range(0,CHUNK)
-		if Vector2(x,z).length()<27 or road_distance(x,z)<4 or absf(x-river_x(z))<8: continue
+		if Vector2(x,z).length()<27 or road_distance(x,z)<4 or absf(x-river_x(z))<8 or _near_site(Vector2(x,z)): continue
 		var height=height_at(x,z)
 		var tree=i<18
 		var model=['CommonTree_1','CommonTree_3','Pine_2'][i%3] if tree else ['Fern_1','Grass_Common_Short','Bush_Common_Flowers','Flower_3_Group'][i%4]
@@ -194,3 +200,34 @@ func _build_chunk(key):
 			trunk.add_child(collider)
 			chunk.add_child(trunk)
 	for model in batches: art.scatter(chunk,'nature',model,batches[model])
+
+
+func _near_site(p):
+	for spec in Chapter.SITES:
+		if p.distance_to(Chapter.point(spec))<25:return true
+	return false
+
+func _build_trails():
+	var surface=SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for path in Chapter.TRAILS:
+		for i in range(path.size()-1):
+			var a=path[i]
+			var b=path[i+1]
+			var steps=ceili(a.distance_to(b)/2.0)
+			var side=(b-a).normalized().orthogonal()*1.8
+			for j in range(steps):
+				var p=a.lerp(b,float(j)/steps)
+				var q=a.lerp(b,float(j+1)/steps)
+				for v in [p-side,p+side,q-side,p+side,q+side,q-side]:
+					surface.set_normal(Vector3.UP)
+					surface.set_uv(v/4.0)
+					surface.add_vertex(Vector3(v.x,height_at(v.x,v.y)+0.045,v.y))
+	var mesh=MeshInstance3D.new()
+	mesh.mesh=surface.commit()
+	var mat=StandardMaterial3D.new()
+	mat.albedo_texture=load('res://assets/terrain/Dirt_01.png')
+	mat.roughness=1
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mesh.material_override=mat
+	add_child(mesh)

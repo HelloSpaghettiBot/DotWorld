@@ -188,5 +188,99 @@ func _initialize():
 	check(restored.presentation(1216).task_id=='second','Activity survives a native save restore')
 	check(restored.presentation(900).mode!='working','Clock rollback cannot make old work fresh indefinitely')
 	check(live.report({'task_id':'missing-start','category':'research','summary':'Done','status':'completed','sequence':1},1300).has('error'),'Unknown work cannot jump directly to a finished activity')
+
+	var Chapter=preload('res://scripts/world_chapter.gd')
+	s=Local.fresh()
+	var original=s.duplicate(true)
+	check(Local.activity(s,'quest_accept',{'id':'pippa'},catalog).has('error'),'Trail requests require physical neighbor proximity')
+	check(s==original,'Failed chapter action leaves original save unchanged')
+	var chapter_action=func(source,action,key,point):return Local.activity(source,action,{'id':key,'position':{'x':point.x,'z':point.y}},catalog)
+	out=chapter_action.call(s,'landmark','westwind',Vector2.ZERO)
+	check(out.has('error'),'Cannot inspect a faraway landmark through a menu')
+	out=chapter_action.call(s,'landmark','missing',Vector2.ZERO)
+	check(out.has('error'),'Unknown landmark cannot grow discovery ledger')
+	out=chapter_action.call(s,'seed_parcel','orchard',Vector2(-37,38))
+	check(out.has('error'),'Seed parcels require Pippa request acceptance')
+	for who in ['pippa','mallow','nori']:
+		s=chapter_action.call(s,'quest_accept',who,Chapter.NEIGHBORS[who]).state
+		check(chapter_action.call(s,'quest_accept',who,Chapter.NEIGHBORS[who]).has('error'),'Request cannot restart: '+who)
+	check(chapter_action.call(s,'quest_claim','nori',Chapter.NEIGHBORS.nori).has('error'),'Nori request requires all three actual inspections')
+	for key in ['orchard','westwind']:
+		s=chapter_action.call(s,'seed_parcel',key,Chapter.point(Chapter.site(key))+Vector2(-3,0)).state
+		check(chapter_action.call(s,'seed_parcel',key,Chapter.point(Chapter.site(key))+Vector2(-3,0)).has('error'),'Parcel cannot be collected twice')
+	check(chapter_action.call(s,'quest_claim','pippa',Vector2.ZERO).has('error'),'Completed request still needs neighbor hand-in')
+	s=chapter_action.call(s,'quest_claim','pippa',Chapter.NEIGHBORS.pippa).state
+	check(s.owned.has('orchard_planter') and s.chapter.quests.pippa=='completed','Pippa hand-in grants earned furniture')
+	check(chapter_action.call(s,'quest_claim','pippa',Chapter.NEIGHBORS.pippa).has('error'),'Completed hand-in cannot pay twice')
+	check(Local.activity(Local.fresh(),'buy',{'item':'trail_atlas'},catalog).has('error'),'Quest keepsakes cannot be bought for zero petals')
+	check(chapter_action.call(s,'picnic_deliver','',Vector2(98,52)).has('error'),'Picnic cannot be delivered before pickup')
+	s=chapter_action.call(s,'picnic_pickup','',Vector2(12,4)).state
+	check(chapter_action.call(s,'picnic_pickup','',Vector2(12,4)).has('error'),'Basket cannot be packed twice')
+	s=chapter_action.call(s,'picnic_deliver','',Vector2(98,52)).state
+	s=chapter_action.call(s,'quest_claim','mallow',Chapter.NEIGHBORS.mallow).state
+	check(s.owned.has('picnic_keepsake'),'Mallow delivery and return grant keepsake')
+	check(chapter_action.call(s,'camp_rest','',Vector2(90,56)).has('error'),'Camp service is gated behind Nori request')
+	check(chapter_action.call(s,'lantern','sunrise',Vector2(-50,-94)).has('error'),'Lantern puzzle has its advertised quest gate')
+	var xp_before=s.xp
+	for key in ['westwind','riverbend','northwatch']:
+		var position=Chapter.point(Chapter.site(key))
+		s=chapter_action.call(s,'landmark',key,position).state
+		s=chapter_action.call(s,'landmark',key,position).state
+	check(s.chapter.landmarks.size()==3 and s.xp==xp_before,'Inspections persist once and never farm XP')
+	var restored_chapter=JSON.parse_string(JSON.stringify(s))
+	Chapter.ensure(restored_chapter)
+	check(Chapter.ready(restored_chapter,'nori'),'Quest progress survives JSON save round trip')
+	s=chapter_action.call(restored_chapter,'quest_claim','nori',Chapter.NEIGHBORS.nori).state
+	check(s.owned.has('trail_atlas') and s.achievements.has('quest_nori'),'Nori completion grants atlas and badge')
+	s.energy=40
+	xp_before=s.xp
+	s=chapter_action.call(s,'camp_rest','',Vector2(90,56)).state
+	check(s.energy==100 and s.xp==xp_before,'Camp restores energy without care XP farming')
+	check(chapter_action.call(s,'camp_rest','',Vector2(90,56)).has('error'),'Full-energy camp rest cannot loop')
+	s=chapter_action.call(s,'lantern','sunrise',Vector2(-50,-94)).state
+	s=chapter_action.call(s,'lantern','river',Vector2(-42,-94)).state
+	check(s.chapter.lanterns.is_empty(),'Wrong lantern order visibly resets progress')
+	for lamp_id in Chapter.ORDER:
+		for lamp in Chapter.LANTERNS:
+			if lamp.id==lamp_id:s=chapter_action.call(s,'lantern',lamp_id,Chapter.point(lamp)).state
+	check(s.chapter.lantern_solved and s.owned.has('grove_lantern') and s.inventory.crystals==3,'Complete physical lantern sequence grants treasure')
+	check(chapter_action.call(s,'lantern','sunrise',Vector2(-50,-94)).has('error'),'Solved lantern sequence cannot pay twice')
+	s=Local.activity(s,'decorate',{'item':'grove_lantern'},catalog).state
+	check(s.furniture.has('grove_lantern'),'Quest furniture uses normal placement and save state')
+
+	var Prism=preload('res://scripts/prism_rules.gd')
+	s=Local.fresh()
+	s.xp=25
+	s=Local.activity(s,'travel',{'world':'puzzle'},catalog).state
+	Prism.ensure(s)
+	check(Prism.toggle_mask(0)==11 and Prism.toggle_mask(4)==186,'Prism switch flips itself and orthogonal neighbors only')
+	check(Local.activity(s,'prism_switch',{'board':0,'index':0,'position':{'x':100,'z':100}},catalog).has('error'),'Prism switches require actual proximity')
+	check(Local.activity(s,'prism_switch',{'board':1,'index':0,'position':{'x':-21,'z':-37}},catalog).has('error'),'Locked court rejects early interaction')
+	check(Local.activity(s,'prism_treasure',{'position':{'x':0,'z':-70}},catalog).has('error'),'Star vault requires all three completed courts')
+	for court in range(3):
+		var start_mask=int(s.prism.boards[court].mask)
+		var prism_start_xp=s.xp
+		var reset_position=Prism.CENTERS[court]+Vector2(6,5)
+		out=Local.activity(s,'prism_reset',{'board':court,'position':{'x':reset_position.x,'z':reset_position.y}},catalog)
+		check(not out.has('error') and out.state.prism.boards[court].mask==start_mask and out.state.xp==s.xp,'Reset is physical and grants no reward')
+		var prism_answer=Prism.solution(start_mask)
+		check(not prism_answer.is_empty(),'Authored court has a deterministic solution: '+str(court))
+		var prism_point=Prism.CENTERS[court]+Vector2(-6,5)
+		out=Local.activity(s,'prism_hint',{'board':court,'position':{'x':prism_point.x,'z':prism_point.y}},catalog)
+		check(not out.has('error') and out.state.xp==prism_start_xp and out.state.prism.boards[court].mask==start_mask,'Hint changes no rewards or switches')
+		for i in prism_answer:
+			prism_point=Prism.switch_position(court,i)
+			out=Local.activity(s,'prism_switch',{'board':court,'index':i,'position':{'x':prism_point.x,'z':prism_point.y}},catalog)
+			check(not out.has('error'),'Legitimate prism switch succeeds')
+			s=out.state
+		check(s.prism.boards[court].cleared and s.xp==prism_start_xp+15,'Court completes and rewards once')
+		prism_point=Prism.switch_position(court,0)
+		check(Local.activity(s,'prism_switch',{'board':court,'index':0,'position':{'x':prism_point.x,'z':prism_point.y}},catalog).has('error'),'Cleared court cannot pay again')
+		s=JSON.parse_string(JSON.stringify(s))
+	s=Local.activity(s,'prism_treasure',{'position':{'x':0,'z':-70}},catalog).state
+	check(s.prism.treasure and s.owned.has('prism_trophy') and s.inventory.crystals==6,'Three courts and vault grant persistent earned treasure')
+	check(Local.activity(s,'prism_treasure',{'position':{'x':0,'z':-70}},catalog).has('error'),'Star vault cannot pay twice')
+	s.world='home'
+	check(Local.activity(s,'prism_hint',{'board':0},catalog).has('error'),'Home cannot interact with remote Prism objects')
 	print('Native gameplay checks passed: '+str(passed))
 	quit(1 if failed else 0)
