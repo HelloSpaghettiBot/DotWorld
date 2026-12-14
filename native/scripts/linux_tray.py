@@ -35,14 +35,14 @@ class Menu(dbus.service.Object):
  @dbus.service.method(MENU,in_signature='iias',out_signature='u(ia{sv}av)')
  def GetLayout(self,parent,depth,properties):
   children=[]
-  for i,label in [(1,'Open Dot World'),(2,'Hide to tray'),(3,'Notification settings'),(4,'Quit Dot World')]:
+  for i,label in [(1,'Open Dot World'),(5,'Desktop widget'),(2,'Hide to tray'),(3,'Notification settings'),(4,'Quit Dot World')]:
    children.append(dbus.Struct((dbus.Int32(i),dbus.Dictionary({'label':label,'enabled':True,'visible':True},signature='sv'),dbus.Array([],signature='v')),signature='ia{sv}av'))
   return dbus.UInt32(1),dbus.Struct((dbus.Int32(0),dbus.Dictionary({'children-display':'submenu'},signature='sv'),dbus.Array(children,signature='v')),signature='ia{sv}av')
  @dbus.service.method(MENU,in_signature='ias',out_signature='a(ia{sv})')
  def GetGroupProperties(self,ids,names):return []
  @dbus.service.method(MENU,in_signature='isvu',out_signature='')
  def Event(self,item,event,data,timestamp):
-  if event=='clicked':command({1:'show',2:'hide',3:'settings',4:'quit'}.get(int(item),'show'))
+  if event=='clicked':command({1:'show',5:'widget',2:'hide',3:'settings',4:'quit'}.get(int(item),'show'))
  @dbus.service.method(MENU,in_signature='a(isvu)',out_signature='ai')
  def EventGroup(self,events):
   for event in events:self.Event(*event)

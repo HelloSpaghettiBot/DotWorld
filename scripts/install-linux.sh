@@ -13,6 +13,11 @@ Icon=$app_dir/icon.svg
 Terminal=false
 Categories=Game;RolePlaying;
 StartupWMClass=Dot World
+Actions=Widget;
+
+[Desktop Action Widget]
+Name=Open as desktop widget
+Exec="$app_dir/DotWorld.sh" -- --widget
 DESKTOP
 chmod +x "$app_dir/DotWorld.desktop"
 mkdir -p "$HOME/.local/share/applications"

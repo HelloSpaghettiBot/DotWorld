@@ -4,7 +4,7 @@
 
 A standalone game and living space for the owner's actual ChatGPT dot. Home life and the relationship with Dot are the center, in the spirit of Tamagotchi and Neopets. A network of explorable worlds offers different game styles. JRPG adventures are one destination; they do not define the entire product. Visual direction: the warm, detailed, interactive 3D cutaway room at luls.lol, with a cute animated Dot, collectible objects, soft lighting and playful game controls.
 
-The Linux desktop application comes first. It has a taskbar entry, a system-tray icon beside the clock, hide/restore/quit actions and meaningful desktop notifications. Android follows with the full game and a home-screen widget. The world backend can be hosted separately; the game must not require a browser to render its interface.
+The Linux desktop application comes first. It has a taskbar entry, a system-tray icon beside the clock, hide/restore/quit actions, a compact live widget view and meaningful desktop notifications. Android follows with the full game and a home-screen widget. The owner clarified on December 14 that this must be a standalone game/widget with no hosted Dot World server and no owner VPS. Simulation, progress and saves run on each player's device. GitHub and itch.io distribute builds.
 
 ## The actual Dot connection is a release gate
 
@@ -80,7 +80,7 @@ Use three independent paths: character experience, achievement/collection keys, 
 
 Examples: care for Dot opens the garden; explore eight meadow locations opens a forest trail; solve a puzzle set opens an island; cook three different recipes opens the village kitchen; furnishing a room unlocks expansion options; a real completed project with Dot adds a keepsake. Optional outside activity should not make game-only users permanently unable to progress.
 
-All rewards are server validated and idempotent. Duplicate event, timeout/retry, two simultaneous devices and offline replay must never duplicate currency, gifts or items. Store reward reasons; show why a portal is locked and exactly how to open it.
+Rewards are validated by the local game rules and deduplicated against durable event/task IDs. Repeated requests and save/restart must never duplicate unlock rewards. Local saves belong to the player; this is not a centralized competitive economy. Any future peer transfer must explicitly address replay and inventory ownership before gifts are enabled. Store reward reasons; show why a portal is locked and exactly how to open it.
 
 ## Minigame library
 
@@ -88,23 +88,23 @@ Build complete, bounded games rather than many empty buttons: number/logic puzzl
 
 ## Multiplayer
 
-Start with opt-in public profiles and permissioned home visits, then friends, gifts and cooperative expeditions. Use a gift ledger and inventory transaction; retries return the existing gift. Add chat only with blocking, muting, reporting, message limits and clear identity. Online presence is not proof of identity. Private work, handles and journals never enter public directory queries by accident. Keep the current preview private until sharing is deliberately configured.
+Treat multiplayer as optional future research under the no-hosted-game-server constraint. Start by proving a direct, explicitly consented peer visit between two separate users. Do not promise internet-wide presence, a public directory or reliable cross-network connections without verifying the transport. Gifts need durable transfer receipts and replay handling before release. Private work, handles and journals remain local. The large world must remain playable independently of other players.
 
 ## Architecture and portability
 
 - Godot 4 native client: room/world rendering, animations, controller/touch input, native game UI.
 - Linux helper: StatusNotifierItem tray via session D-Bus, desktop notifications, single-instance activation. Disable 3D rendering while hidden.
-- Shared data-driven catalogs and documented engine rules. Local studio saves are distinct from authoritative cloud saves.
-- Cloudflare Worker + D1: account ownership, game actions, catalogs, revisions, event ledger and Dot-facing MCP tools. Keep deployment identity stable.
+- Shared data-driven catalogs and documented engine rules. Device-local saves are authoritative for standalone play, with versioned migration and backup/export.
+- The Worker/D1 browser prototype is historical source. It is not a dependency of the native game and must not be deployed as a requirement for playing or connecting Dot.
 - Dot conversation adapter: real session/channel only. No copying passwords, browser cookies or unrelated authentication files into the game.
-- Offline queue: stable IDs, replay status, visible conflicts and retained failed actions. Never silently discard local progress on sign-in.
+- Local command queue: stable IDs, arrival/effect receipts, replay handling and retained failures. Preserve old migration metadata without creating new hosted-sync work.
 - Content packs: generator version, schemas, migration rules, item IDs, licenses and authored quest definitions.
 
 ## Linux, then Android
 
 Linux gate: portable executable + game pack + tray helper + launcher + credits; installation and clean uninstall; reopen from tray; notifications; restart/save; real Dot handoff/connection status; no uncapped build/test process.
 
-Android gate: same server identity and data; native touch layouts; resumed sync; microphone permission only for voice; notification permission and channels; home-screen AppWidget with current Dot, care status, open/message/care actions. Widget refresh follows Android limits and does not render the full 3D world continuously. No false claim of Android delivery before APK build and device tests.
+Android gate: connection to that player's actual Dot, independently verified without a hosted game backend; native touch layouts; device-local saves and explicit transfer; microphone permission only for voice; notification permission and channels; home-screen AppWidget with current Dot, care status, open/message/care actions. Widget refresh follows Android limits and does not render the full 3D world continuously. No false claim of full Android delivery before APK build, actual-Dot round trip and device tests.
 
 ## Milestone sequence
 
@@ -117,6 +117,6 @@ Android gate: same server identity and data; native touch layouts; resumed sync;
 | S1 | Opt-in visits, friends and transactional gifts | Two different accounts visit and exchange a gift exactly once |
 | D2 | Conversation/voice inside the hub where officially supported | Text/voice works with actual Dot continuity, reconnect and cancellation |
 | A1 | Android game and widget | Real-device install, widget actions, same-account save continuity |
-| R1 | Content expansion and hosting portability | Restore backup, migrate server, publish content without losing collections |
+| R1 | Standalone content expansion and save portability | Restore a player backup and upgrade content without losing collections or requiring hosted infrastructure |
 
 The full product is not complete until the applicable gates pass. A mock, local snapshot, launch button, animation, tool definition or successful compile alone is not proof of real Dot integration or full gameplay.

@@ -12,6 +12,7 @@ var avatar_key=''
 var yaw=0.15
 var pitch=0.75
 var distance=19.0
+var compact_view=false
 var orbiting=false
 var elapsed=0.0
 var route=PackedVector2Array()
@@ -214,7 +215,7 @@ func cancel_route():
  pending=''
 func _camera(delta):
  camera_focus=camera_focus.lerp(dot.position+Vector3(0,0.6,0),minf(1,delta*7))
- camera.position=camera_focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance
+ camera.position=camera_focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*distance*(0.6 if compact_view else 1.0)
  camera.look_at(camera_focus)
 func _process(delta):
  if not active:return

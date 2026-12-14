@@ -15,6 +15,8 @@ var collapsed := false
 var last_reply := ''
 var replay: Button
 var fold: Button
+var compact := false
+var full_collapsed := false
 
 func box(color, border, radius=14):
 	var style=StyleBoxFlat.new()
@@ -74,7 +76,7 @@ func _ready():
 		body.visible=not collapsed
 		if collapsed: input.release_focus()
 		fold.text='+' if collapsed else '−'
-		chat_panel.reset_size())
+		_layout_chat())
 	history=RichTextLabel.new()
 	history.custom_minimum_size=Vector2(375,174)
 	history.selection_enabled=true
@@ -172,7 +174,30 @@ func focus_chat():
 	if collapsed:
 		collapsed=false
 		body.show()
+		fold.text='−'
+		_layout_chat()
 	input.grab_focus()
+
+func set_compact(enabled):
+	if enabled==compact: return
+	if enabled:
+		full_collapsed=collapsed
+		collapsed=false
+	else: collapsed=full_collapsed
+	compact=enabled
+	body.visible=not collapsed
+	fold.text='+' if collapsed else '−'
+	_layout_chat()
+
+func _layout_chat():
+	chat_panel.position=Vector2(12,582 if collapsed else 410) if compact else Vector2(28,478)
+	chat_panel.custom_minimum_size=Vector2(456 if compact else 405,0)
+	history.custom_minimum_size=Vector2(426 if compact else 375,80 if compact else 174)
+	delivery.custom_minimum_size.x=426 if compact else 375
+	delivery.max_lines_visible=2 if compact else -1
+	bubble.custom_minimum_size.x=300 if compact else 330
+	bubble_text.custom_minimum_size.x=272 if compact else 302
+	chat_panel.reset_size()
 
 func _process(delta):
 	bubble_seconds=maxf(0,bubble_seconds-delta)

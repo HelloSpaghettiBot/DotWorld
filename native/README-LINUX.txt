@@ -3,6 +3,13 @@ Dot World 0.4.0 — Linux early prototype
 Run ./DotWorld.sh (or launch Play in the itch desktop app).
 A standalone Godot game; no browser is used to draw the game.
 
+Unreleased local update: choose Desktop widget for a compact live view of
+the same world, Dot, chat and save. Pin keeps it above other windows;
+World expands it, Hide uses the tray, and Dress up opens the full creator.
+The tray menu and desktop launcher's Widget action can open this mode too.
+Command-line launch: ./DotWorld.sh -- --widget
+There is no hosted Dot World server or developer VPS connection.
+
 Controls: WASD/arrows move outside; Shift runs; click to walk/use;
 E interacts; Space bounces. Right or middle mouse drag rotates the camera;
 wheel zooms. Inside: WASD and floor clicks move; click furniture to use it.

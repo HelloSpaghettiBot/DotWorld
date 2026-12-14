@@ -23,11 +23,11 @@ chmod 700 "$DOTWORLD_DATA_DIR"
 # Keep a single application instance; the second launch restores the tray window.
 exec 9>"$DOTWORLD_DATA_DIR/app.lock"
 if ! flock -n 9; then
- python3 - "$DOTWORLD_DATA_DIR" <<'PY'
+ python3 - "$DOTWORLD_DATA_DIR" "$@" <<'PY'
 import json,os,pathlib,sys,uuid
 p=pathlib.Path(sys.argv[1])/'tray-command.json';t=p.with_suffix('.tmp')
 fd=os.open(t,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600)
-with os.fdopen(fd,'w') as f:json.dump({'id':uuid.uuid4().hex,'action':'show'},f)
+with os.fdopen(fd,'w') as f:json.dump({'id':uuid.uuid4().hex,'action':'widget' if '--widget' in sys.argv[2:] else 'show'},f)
 os.replace(t,p)
 PY
  exit 0

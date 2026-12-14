@@ -30,6 +30,7 @@ var camera_focus := Vector3.ZERO
 var camera_yaw := 0.2
 var camera_pitch := 0.27
 var camera_distance := 13.0
+var compact_view=false
 var orbiting := false
 var jump_speed := 0.0
 var jump_height := 0.0
@@ -274,7 +275,7 @@ func cancel_route():
 
 func _camera(delta):
  camera_focus=camera_focus.lerp(dot.position+Vector3(0,0.7,0),minf(1,delta*6))
- camera.position=camera_focus+Vector3(sin(camera_yaw)*cos(camera_pitch),sin(camera_pitch),cos(camera_yaw)*cos(camera_pitch))*camera_distance
+ camera.position=camera_focus+Vector3(sin(camera_yaw)*cos(camera_pitch),sin(camera_pitch),cos(camera_yaw)*cos(camera_pitch))*camera_distance*(0.6 if compact_view else 1.0)
  camera.position.y=maxf(camera.position.y,scenery.height_at(camera.position.x,camera.position.z)+1.2)
  var ray=PhysicsRayQueryParameters3D.create(camera_focus,camera.position)
  var obstruction=get_world_3d().direct_space_state.intersect_ray(ray)

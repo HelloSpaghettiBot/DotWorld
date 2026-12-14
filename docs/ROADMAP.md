@@ -9,7 +9,7 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Writable device-local saves and save-on-pause; Linux portable saves preserved.
 - [x] Windows/macOS native status icon code; accessible Settings & quit.
 - [ ] Actual Dot transport on Windows, macOS and Android; native hardware verification across all platforms.
-- [ ] Android widget, notification channels and same-account cloud saves.
+- [ ] Android widget, notification channels and player-controlled cross-device save transfer.
 
 ## Native Linux foundation
 
@@ -37,6 +37,8 @@ Dot is the player's companion and its own continuing character. Home life, perso
 
 ## Live activity and desktop polish
 
+- [x] Unreleased desktop widget view of the same running world/chat/save: compact controls, follow camera, pin toggle, care actions, expand, tray command and saved preference.
+- [x] Remove hosted cloud client from native runtime; new gameplay commits locally without a hosted-sync queue.
 - [x] Actual-Dot activity reporting with work/wait/finish states, sequence validation, expiring heartbeats, concurrent reports and durable receipts.
 - [x] Reading, typing/building, writing and waiting visuals; category workstations; local trail exploration between tasks.
 - [x] Rebuilt bedroom matching the outdoor art, floor movement, furniture interactions and cutaway wall camera.
@@ -65,15 +67,15 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [ ] Skill fishing, rhythm, cooking sequences, obstacle courses and crafting.
 - [ ] Versioned procedural chunks, quests, resource regeneration and discovery persistence across content updates.
 
-## Real Dot, online world and Android
+## Standalone real Dot and Android
 
 - [ ] First-class supported actual-Dot transport, streaming/reconnect/cancellation, independently verified voice.
-- [ ] Verify native server authentication and catalog migration; preserve local progress and conflicts.
+- [ ] Own-account actual-Dot connection independently verified on each platform, without a hosted Dot World server or owner VPS.
 - [x] Local authenticated DotLink queue, observations, movement/interactions, durable receipts and deduplicated explicit Dot reports.
 - [x] Live actual Dot world inspection, home interaction, movement completion and matching native reply.
-- [ ] Hosted signed MCP Events and real event subscription; no invented activity or token-spend rewards.
-- [ ] Two-account home visits, friends, cooperative goals, idempotent gifts, private/public separation.
-- [ ] Independent free-tier backend authentication, backups and hosting portability.
+- [ ] Evaluate supported local/outbound actual-Dot transport, including how chat wakes Dot; no invented activity or token-spend rewards.
+- [ ] Optional direct peer visits/co-op research, with explicit consent and account isolation; no centralized game server requirement.
+- [ ] Player-controlled local backup/export and cross-device transfer, without hosted save infrastructure.
 - [x] First Android touch gameplay client and signed APK.
 - [ ] Android notification channels, same-account save sync and AppWidget; physical-device verification.
 

@@ -1,5 +1,7 @@
 # Your actual Dot in the native home
 
+**Current direction — December 14:** standalone game/widget with no hosted Dot World server and no owner VPS. The native hosted client has been removed from current development. GitHub/itch distribute the app. Each player must use their own account and Dot. The verified transport below remains Linux/X11 only; desktop widget mode does not complete the other platforms' connection. See [current requirements](LOCAL_DOT_CONNECTION.md).
+
 The owner's actual Dot was set up through the signed-in ChatGPT desktop UI. A live request entered by the Linux game reached that Dot's conversation, and Dot wrote a matching response through its connected computer. The native client displayed it. No verified @handle was returned; the game does not invent one.
 
 ## Current text path
@@ -26,7 +28,7 @@ The official [Dot channels](https://learn.chatgpt.com/docs/dots/channels) and [c
 
 The native home is local. Sending a message authorizes the actual Dot to read that home for context if useful. The journal accepts explicit reports of real shared accomplishments; the first report per UTC day earns a local reward. It does not observe all ChatGPT usage or automatically verify work.
 
-Earlier, authenticated Dot World MCP reads and a real milestone write succeeded against the private server. Those tools are no longer exposed in this chat, and Sites now returns “Sites project not found.” Native cloud authentication/synchronization is disabled in the UI. Do not call the local home a synchronized cloud home. Pending local events are retained for future migration; rejected events must remain visible and must not be silently discarded.
+Earlier authenticated hosted reads and a milestone write belong to the historical server prototype. The native runtime no longer loads that client or queues new actions for hosted sync. Old migration metadata is retained without replay. The local home is the current save authority.
 
 Native ChatGPT memory, permissions, and appearance remain controlled by ChatGPT. The game representation has its own outfit and home. A generic Responses/Realtime session is not a substitute for this actual Dot.
 
@@ -36,4 +38,4 @@ The game also runs a private authenticated MCP endpoint on loopback. The actual 
 
 A live test from the installed Linux game passed: the actual Dot inspected the world, received a location restriction, used `interact(home)`, then submitted `move_to(0,10)` and waited for a completed arrival receipt. Its matching reply was accepted into native chat and shown in a following bubble. This verifies actual tool use through the desktop/connected-computer path, rather than only a synthetic test client. It does not establish a hosted subscription or unrestricted access to Dot's internal activity.
 
-Other local tools include character observations, marker interaction, explicit goals, journal entries and completed-task reports. Work reports are labeled as reported and deduplicated; no automatic reward is inferred from every chat or token. Official [MCP Events](https://developers.openai.com/plugins/build/mcp-events) support Dots, but a hosted signed event transport remains to be implemented and verified after hosting is restored.
+Other local tools include character observations, marker interaction, explicit goals, journal entries and completed-task reports. Work reports are labeled as reported and deduplicated; no automatic reward is inferred from every chat or token. Future transports must respect the standalone/no-hosted-game-server boundary and demonstrate a real Dot round trip on each supported platform.

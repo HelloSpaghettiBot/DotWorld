@@ -2,6 +2,10 @@
 
 A standalone Dot living space for Linux, Windows, macOS and Android. The Linux/X11 build connects to the owner's actual ChatGPT Dot; the other platform builds currently provide local gameplay and saves. Home, care, collecting, and the relationship with Dot are the center. Walk into Homegrove to meet NPC neighbors and use portals into different kinds of games. The native client is the primary interface; the earlier browser/server prototype remains in this repository.
 
+Current development follows the standalone game/widget requirement: **no hosted Dot World backend and no owner VPS**. The native runtime saves locally and no longer loads its former hosted cloud client. A new desktop widget mode shares the actual running world, Dot, chat and progress; use **Desktop widget**, or launch with `-- --widget`. Pin it above other windows, care for Dot, hide to the tray, or expand into the full game. This is unreleased development; public 0.4.0 builds are unchanged. Cross-platform actual-Dot connectivity remains unfinished: [connection requirements](docs/LOCAL_DOT_CONNECTION.md).
+
+[Widget preview and verification](docs/VERIFICATION_STANDALONE_WIDGET.md).
+
 The local installation includes a **Dot World** desktop shortcut. Launch the built application with `outputs/native-linux/DotWorld.sh`, or the installed **Dot World** application-menu entry. The Linux build uses Godot's release runtime, not a browser. It includes a system tray beside the clock, hide/restore, notification settings, and local saves. Closing the window hides it when the tray is available; use the tray menu to quit.
 
 Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [platform prereleases](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.4.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
@@ -56,10 +60,10 @@ node --test tests/engine.test.mjs tests/server.test.mjs
 
 The source-tree launcher saves to ignored `.data/native`; the executable alone defaults to Godot’s writable `user://` directory. The Linux portable launcher keeps adjacent `dotworld-data` for compatibility. Set `DOTWORLD_DATA_DIR` to choose another allowed-drive location. Private conversation/snapshot files are never committed. The bridge does not copy credentials, access tokens, or browser cookies.
 
-## Server and full-world plan
+## Standalone world direction and historical prototype
 
-The earlier Worker implements account-scoped D1 saves, optimistic revisions, an idempotent event ledger, Dot-facing tools, five starter regions, and an opt-in directory. Its catalog is separate from the expanded native catalog; migration and authentication must be verified before enabling synchronization. The localhost adapter injects a test identity and must never be exposed publicly.
+The earlier Worker implements account-scoped D1 saves, optimistic revisions, an idempotent event ledger, Dot-facing tools, five starter regions, and an opt-in directory. It is historical prototype source, not a dependency of the standalone native app. Existing migration metadata remains preserved in local saves. The localhost test adapter must never be exposed publicly.
 
-GitHub and itch.io can distribute the executable; GitHub Pages/itch static hosting do not run the persistent backend. Free-tier backend portability still needs independent authentication and quota verification. No paid hosting account was purchased.
+GitHub and itch.io distribute the executable. Game simulation, achievements and saves run on the player's device. The project must not add hosted game servers; future visits, transfer and actual-Dot transports must respect that boundary.
 
 See [the expedition chapter](docs/EXPEDITION_CHAPTER.md), [Prism Isles](docs/PRISM_ISLES.md), [world design](docs/WORLD_DESIGN.md), [roadmap](docs/ROADMAP.md), and [verification](docs/VERIFICATION.md). The complete large multiplayer world is still in development.

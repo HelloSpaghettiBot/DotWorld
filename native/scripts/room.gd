@@ -15,6 +15,7 @@ var elapsed=0.0
 var angle=0.45
 var pitch=0.57
 var distance=11.5
+var compact_view=false
 var target=Vector3(0,0.8,0)
 var dragging=false
 var interactive=true
@@ -220,8 +221,9 @@ func set_task_activity(activity):
  if is_instance_valid(dot):dot.get_meta('activity_visual').set_activity(activity)
 
 func _update_camera():
- camera.position=target+Vector3(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))*distance
- camera.look_at(target)
+ var focus=dot.position+Vector3(0,0.4,0) if compact_view else target
+ camera.position=focus+Vector3(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))*distance*(0.6 if compact_view else 1.0)
+ camera.look_at(focus)
  wall_groups.right.visible=camera.position.x<1.5
  wall_groups.left.visible=camera.position.x> -1.5
  wall_groups.back.visible=camera.position.z> -1.5
@@ -283,6 +285,7 @@ func _process(delta):
   dot.rotation.y=lerp_angle(dot.rotation.y,atan2(direction.x,direction.z)-0.5,minf(1,delta*8))
  elif task_activity.mode in ['working','waiting']:dot.rotation.y=PI-0.5
  dot_hotspot.position=dot.position
+ if compact_view:_update_camera()
  if pet_time>0:
   pet_time-=delta
   dot.position.y+=absf(sin(pet_time*9))*0.15

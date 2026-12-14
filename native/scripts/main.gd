@@ -3,18 +3,15 @@ const Chapter=preload('res://scripts/world_chapter.gd')
 const Room = preload('res://scripts/room.gd')
 const Outdoor = preload('res://scripts/outdoor.gd')
 const Local = preload('res://scripts/local_state.gd')
-const Cloud = preload('res://scripts/cloud.gd')
 const DotChat = preload('res://scripts/dot_chat.gd')
 const DotProtocol = preload('res://scripts/dot_protocol.gd')
 const Neighborhood = preload('res://scripts/neighborhood.gd')
 var room
 var outdoor
 var prism
-var cloud
 var state: Dictionary
 var catalog: Dictionary
 var revision := 0
-var online := false
 var busy := false
 var tab := 'home'
 var data_dir := ''
@@ -61,6 +58,15 @@ var roam_button: Button
 var activity_model=preload('res://scripts/dot_activity.gd').new()
 var activity_view := {}
 var trail_target := ''
+var widget_mode := false
+var widget_pinned := true
+var widget_shell
+var widget_ui_visibility := {}
+var full_window_size := Vector2i(1280,853)
+var full_window_position := Vector2i.ZERO
+var full_window_mode := Window.MODE_WINDOWED
+var full_window_minimum := Vector2i.ZERO
+var full_window_pinned := false
 
 func _ready():
 	Engine.max_fps=30
@@ -83,6 +89,7 @@ func _ready():
 	revision=int(saved.get('revision',0))
 	pending=saved.get('pending',[])
 	notifications_enabled=saved.get('notifications_enabled',true)
+	widget_pinned=saved.get('widget_pinned',true)
 	local_base=saved.get('base',state.duplicate(true))
 	chat_messages=saved.get('chat_messages',[])
 	chat_request=saved.get('chat_request','')
@@ -116,10 +123,6 @@ func _ready():
 	prism.chosen.connect(_prism_interact)
 	prism.navigation_finished.connect(_dotlink_arrived)
 	_update_task_activity()
-	cloud=Cloud.new()
-	add_child(cloud)
-	cloud.status_changed.connect(func(text): notify(text))
-	cloud.connected.connect(_cloud_connected)
 	_build_ui()
 	if '--world-preview' in OS.get_cmdline_user_args():
 		state.world='home'
@@ -136,6 +139,7 @@ func _ready():
 	if '--atlas-preview' in OS.get_cmdline_user_args():_open('trails')
 	_update_chat()
 	if first_home and not '--capture' in OS.get_cmdline_user_args() and not '--smoke-test' in OS.get_cmdline_user_args() and not '--dotlink-check' in OS.get_cmdline_user_args() and not '--chapter-check' in OS.get_cmdline_user_args(): _open('wardrobe')
+	if saved.get('widget_mode',false) or '--widget' in OS.get_cmdline_user_args(): set_widget_mode(true)
 	_save()
 	if not '--smoke-test' in OS.get_cmdline_user_args() and not '--capture' in OS.get_cmdline_user_args() and not '--chapter-check' in OS.get_cmdline_user_args():
 		if not '--dotlink-check' in OS.get_cmdline_user_args(): _start_tray()
@@ -210,6 +214,10 @@ func _build_ui():
 	var minimize=_button('Save & quit' if OS.has_feature('android') else 'Hide to tray',_quit_application if OS.has_feature('android') else _hide_to_tray,Color('#ded3ee'))
 	minimize.position=Vector2(1260,113)
 	ui.add_child(minimize)
+	if not OS.has_feature('android'):
+		var widget_button=_button('Desktop widget',func(): set_widget_mode(true),Color('#d1dfd7'))
+		widget_button.position=Vector2(1260,169)
+		ui.add_child(widget_button)
 	status_label=_label('',14,Color('#cfbfdd'))
 	status_label.position=Vector2(48,113)
 	ui.add_child(status_label)
@@ -290,6 +298,63 @@ func _build_ui():
 		chat_overlay.body.hide()
 		chat_overlay.chat_panel.reset_size()
 	ui.move_child(panel,-1)
+	widget_shell=preload('res://scripts/widget_shell.gd').new()
+	ui.add_child(widget_shell)
+	widget_shell.hide()
+	widget_shell.action_requested.connect(_widget_action)
+
+func set_widget_mode(enabled):
+	if OS.has_feature('android') or enabled==widget_mode: return
+	var window=get_window()
+	if enabled:
+		# Close menus before changing the canvas; the active scene is preserved.
+		_open('home')
+		full_window_size=window.size
+		full_window_position=window.position
+		full_window_mode=window.mode
+		full_window_minimum=window.min_size
+		full_window_pinned=window.always_on_top
+		widget_ui_visibility.clear()
+		for child in ui.get_children():
+			if child==chat_overlay or child==widget_shell: continue
+			widget_ui_visibility[child]=child.visible
+			child.hide()
+		window.mode=Window.MODE_WINDOWED
+		window.min_size=Vector2i(360,480)
+		window.content_scale_size=Vector2i(480,640)
+		window.size=Vector2i(480,640)
+		window.always_on_top=widget_pinned
+	else:
+		window.always_on_top=full_window_pinned
+		window.min_size=full_window_minimum
+		window.content_scale_size=Vector2i(1440,960)
+		window.size=full_window_size
+		window.position=full_window_position
+		window.mode=full_window_mode
+		for child in widget_ui_visibility:
+			if is_instance_valid(child): child.visible=widget_ui_visibility[child]
+	widget_mode=enabled
+	room.compact_view=enabled
+	room._update_camera()
+	neighborhood.compact_view=enabled
+	prism.compact_view=enabled
+	chat_overlay.set_compact(enabled)
+	widget_shell.visible=enabled
+	if enabled: widget_shell.refresh(self)
+	else: _refresh()
+	_save()
+
+func _widget_action(action):
+	match action:
+		'expand': set_widget_mode(false)
+		'hide': _hide_to_tray()
+		'pin':
+			widget_pinned=not widget_pinned
+			get_window().always_on_top=widget_pinned
+			_save()
+		'outside': _toggle_neighborhood()
+		'feed', 'rest', 'play': activity('care',{'kind':action})
+		_: _open(action)
 
 func _touch_camera(turn, tilt, zoom):
 	if panel.visible: return
@@ -319,7 +384,7 @@ func _refresh():
 	title_label.text=state.name+' · Dot World'
 	balance.text='Level '+str(Local.level(state))+'     '+str(int(state.coins))+' petals'
 	needs_label.text='Food '+str(int(state.food))+'   Joy '+str(int(state.joy))+'   Energy '+str(int(state.energy))
-	status_label.text='Connected to your Dot home' if online else 'Saved on this device  ·  Cloud sync unavailable'
+	status_label.text='Saved on this device'
 	room.set_appearance(state)
 	for label in [title_label,subtitle,status_label,balance,needs_label]:
 		label.add_theme_color_override('font_outline_color',Color('#282b30'))
@@ -388,6 +453,9 @@ func _refresh():
 		room.camera.make_current()
 		subtitle.text='Click Dot, the bed, food bowl, desk or wardrobe · Right/middle-drag rotate · Wheel zoom'
 	if panel.visible: _fill_panel()
+	if widget_mode:
+		outside_button.hide()
+		roam_button.hide()
 
 func _go_home():
 	if prism.active:_save_prism_position()
@@ -481,6 +549,7 @@ func _neighbor_panel():
 	panel_body.add_child(_button('Back to the neighborhood',func(): _open('home'),Color('#d5e3bc')))
 
 func _open(key):
+	if widget_mode and key!='home': set_widget_mode(false)
 	if key!='home':
 		neighborhood.cancel_route()
 		if is_instance_valid(prism):prism.cancel_route()
@@ -675,20 +744,19 @@ func _journal():
 	for task_id in state.get('work_reports',{}):
 		var report=state.work_reports[task_id]
 		_text('✦ '+report.summary+'\n    Dot-reported '+report.category+' work')
-	_text('These local memories can be read by your actual Dot through its connected computer when you send a message. Cloud journal sync is not available yet.')
+	_text('These memories stay on this device. Your actual Dot can read them through its connected computer when you send a message.')
 
 func _connect_panel():
 	panel_body.add_child(_button('Settings & quit',func(): _open('settings'),Color('#d5cbea')))
+	_text('Dot World is a standalone game and widget. Your world and saves live on your device, with no Dot World hosting account required.')
 	if not _desktop_bridge_available():
 		_text(chat_delivery)
-		_text('Your Dot, house, wardrobe, trails, games and achievements save on this device. Cloud save transfer, the Android widget and multiplayer are not available yet.')
+		_text('The connection to your own actual Dot still needs verification on this platform. Android’s home-screen widget and multiplayer are unfinished.')
 		return
-	_text('DotLink local command interface is available through your actual Dot’s connected computer. Hosted MCP Events still need account/deployment verification.')
+	_text('Dot World runs on your device, with no Dot World server or shared account. Your own Dot uses your own signed-in ChatGPT app and connected-computer permission.')
 	_text('Your actual Dot can talk with you here through its signed-in ChatGPT desktop conversation and connected computer.')
-	_text('Your room and game progress are saved on this PC. Cloud game-save synchronization is not available in this Linux build yet. Your existing server home stays separate.')
-	if not local_conflicts.is_empty(): _text(str(local_conflicts.size())+' local actions could not sync. They are retained for review and have not been discarded.')
+	_text('Your room, progress and conversation are saved on this PC. No player connects through the developer’s Dot or VPS.')
 	panel_body.add_child(_button('Open my actual Dot',func(): _open_actual_dot(),Color('#d5cbea')))
-	if online: panel_body.add_child(_button('Refresh my Dot’s home',func(): _cloud_connected(await cloud.call_tool('get_dot_home')),Color('#c9ddc4')))
 	_text('The game renders natively. No ChatGPT password or API key is stored in the game. The desktop conversation bridge needs ChatGPT open at its verified window size.')
 	panel_body.add_child(_button('Your actual Dot conversation',func(): _open('talk'),Color('#e4cbdc')))
 	panel_body.add_child(_button('Our shared milestones',func(): _open('journal'),Color('#ddd1e7')))
@@ -968,6 +1036,7 @@ func _dotlink_arrived(success):
 
 func _settings_panel():
 	_text('Use Save & quit to close the Android app.' if OS.has_feature('android') else 'Dot World lives beside your clock while the window is hidden. Click its tray icon to restore it.')
+	if not OS.has_feature('android'): panel_body.add_child(_button('Use desktop widget',func(): set_widget_mode(true),Color('#d1dfd7')))
 	panel_body.add_child(_button('Notifications: '+('on' if notifications_enabled else 'off'),func():
 		notifications_enabled=not notifications_enabled
 		_save()
@@ -996,15 +1065,10 @@ func activity(action,args,command_id=""):
 	if not action in ['profile','equip','decorate'] and Time.get_ticks_msec()-last_action<800: return {'error':'Please wait a moment before the next action.'}
 	last_action=Time.get_ticks_msec()
 	busy=true
-	var event_id=command_id if not command_id.is_empty() else Crypto.new().generate_random_bytes(16).hex_encode()
 	var result
 	var previous_badges=state.achievements.duplicate()
 	var previous_level=Local.level(state)
-	if online:
-		result=await cloud.call_tool('dot_world_activity',{'action':action,'args':args,'event_id':event_id})
-	else:
-		result=Local.activity(state,action,args,catalog)
-		if not result.has('error'): pending.append({'action':action,'args':args,'event_id':event_id})
+	result=Local.activity(state,action,args,catalog)
 	if result.has('error'):
 		notify(result.error)
 	else:
@@ -1022,39 +1086,13 @@ func activity(action,args,command_id=""):
 	_refresh()
 	return result
 
-func _cloud_connected(home):
-	if home.has('error'):
-		notify(home.error)
-		return
-	online=true
-	state=home.state
-	catalog=home.catalog
-	revision=int(home.revision)
-	var rejected=0
-	var remaining=[]
-	for event in pending:
-		var result=await cloud.call_tool('dot_world_activity',event)
-		if result.has('error'):
-			rejected+=1
-			remaining.append(event)
-			local_conflicts.append({'event':event,'error':result.error})
-		else:
-			state=result.state
-			revision=int(result.revision)
-		await get_tree().create_timer(0.85).timeout
-	pending=remaining
-	local_base=state.duplicate(true)
-	_save()
-	notify('Your Dot is home. '+str(rejected)+' local actions could not be applied.' if rejected else 'Your Dot is home. Progress synced.')
-	_refresh()
-
 func _save():
 	if is_instance_valid(prism) and prism.active:_save_prism_position()
 	# Publish observations before a persisted completion can be read by DotLink.
 	if is_instance_valid(prism) and is_instance_valid(neighborhood): _write_world_snapshot()
 	var file=FileAccess.open(data_dir.path_join('home.tmp'),FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
+		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'widget_mode':widget_mode,'widget_pinned':widget_pinned,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
 		file.close()
 		FileAccess.set_unix_permissions(data_dir.path_join('home.tmp'),384)
 		DirAccess.rename_absolute(data_dir.path_join('home.tmp'),data_dir.path_join('home.json'))
@@ -1068,6 +1106,7 @@ func _process(delta):
 		if activity_view.get('source')=='actual_dot_report':status_label.text='Dot activity · '+str(activity_view.get('summary','')).substr(0,90)+(' · '+str(activity_view.active_count)+' tasks' if activity_view.active_count>1 else '')
 		else:status_label.text=('Prism Isles · '+str(_prism_cleared())+'/3 courts lit' if prism.active else ('Activity update unavailable · ' if activity_view.get('connection')=='stale' else '')+('Local exploring' if neighborhood.active and neighborhood.autonomy_enabled else 'At home')+(' · '+world_goal.substr(0,55) if not world_goal.is_empty() else ''))
 	if tray_hidden and DisplayServer.window_is_focused(): _show_window()
+	if widget_mode: widget_shell.refresh(self)
 	var active_camera=prism.camera if prism.active else (neighborhood.camera if neighborhood.active else (room.camera if room.visible else outdoor.camera))
 	if is_instance_valid(active_camera) and get_viewport().get_camera_3d()!=active_camera: active_camera.make_current()
 	dotlink_poll+=delta
@@ -1150,6 +1189,9 @@ func _poll_tray():
 			tray_command=cmd.get('id','')
 			match cmd.get('action',''):
 				'show': _show_window()
+				'widget':
+					_show_window()
+					set_widget_mode(true)
 				'hide': _hide_to_tray()
 				'quit': _quit_application()
 				'settings':
