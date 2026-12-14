@@ -4,6 +4,8 @@ A standalone Linux living space for the owner's actual ChatGPT Dot. Home, care, 
 
 The local installation includes a **Dot World** desktop shortcut. Launch the built application with `outputs/native-linux/DotWorld.sh`, or the installed **Dot World** application-menu entry. The Linux build uses Godot's release runtime, not a browser. It includes a system tray beside the clock, hide/restore, notification settings, and local saves. Closing the window hides it when the tray is available; use the tray menu to quit.
 
+Download the [Linux prerelease](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.2.0) or visit [Dot World on luls](https://luls.lol/dot-world/). Distribution status and checksum: [PUBLISHING.md](docs/PUBLISHING.md).
+
 ![Homegrove world](docs/images/world.png)
 
 ![Rebuilt cottage room](docs/images/home.png)
