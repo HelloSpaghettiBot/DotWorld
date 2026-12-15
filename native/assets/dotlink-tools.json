@@ -1,0 +1,372 @@
+[
+  {
+    "name": "get_world_state",
+    "description": "Observe the native world, position, markers and current goal. No chat transcript.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_character_state",
+    "description": "Read your game appearance, needs, inventory and achievements.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "get_command_status",
+    "description": "Read a durable command result. Queued movement is not completed movement.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "command_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "command_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "move_to",
+    "description": "Walk your native character to a Homegrove coordinate using obstacle-aware navigation.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -512,
+          "maximum": 512
+        },
+        "z": {
+          "type": "number",
+          "minimum": -512,
+          "maximum": 512
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "x",
+        "z",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "interact",
+    "description": "Walk to and use a marker from get_world_state: house, portal, wardrobe, bench, NPC, landmark, seed parcel, picnic or lantern.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "target",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "neighbor_request",
+    "description": "Walk to a Homegrove NPC and accept or claim their trail request. Claim succeeds only after the actual objectives; inspect trail_chapter in get_world_state.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "neighbor": {
+          "type": "string",
+          "enum": [
+            "pippa",
+            "mallow",
+            "nori"
+          ]
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "accept",
+            "claim"
+          ]
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "neighbor",
+        "operation",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "report_activity",
+    "description": "Reflect your genuine current task in your game avatar. Report working/waiting before work, heartbeat every 60 seconds, then completed/failed/cancelled. Increment sequence for each update; stable event_id on retry. No XP or task reward is granted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "research",
+            "development",
+            "communication",
+            "exploration",
+            "general"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "working",
+            "waiting",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "task_id",
+        "category",
+        "summary",
+        "status",
+        "sequence",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "set_goal",
+    "description": "Keep an explicit high-level world goal; this does not claim real-world work completed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "goal",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "write_journal",
+    "description": "Record a genuine shared milestone as a Dot report, without unrelated private details.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "summary",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "report_task_progress",
+    "description": "Report an actually completed task. Rewards are calculated by the game and deduplicated by task_id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "research",
+            "development",
+            "communication",
+            "exploration"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed"
+          ]
+        },
+        "event_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        }
+      },
+      "required": [
+        "task_id",
+        "category",
+        "summary",
+        "status",
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reply_to_player",
+    "description": "Send your actual response into this player\u2019s Dot World chat and speech bubble. Use the request_id from message.created. Retry with the same text; use world tools separately and check their receipts before claiming success.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$",
+          "description": "Stable lowercase 32-hex ID. Reuse on retry."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000
+        }
+      },
+      "required": [
+        "request_id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]

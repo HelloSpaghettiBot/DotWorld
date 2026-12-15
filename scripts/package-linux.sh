@@ -33,7 +33,7 @@ PY
  exit 0
 fi
 export GODOT_SILENCE_ROOT_WARNING=1
-exec systemd-run --user --scope --quiet -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=512M "$app_dir/DotWorld.x86_64" --display-driver x11 "$@"
+exec systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=512M "$app_dir/DotWorld.x86_64" --display-driver x11 "$@"
 LAUNCH
 chmod +x outputs/native-linux/DotWorld.sh outputs/native-linux/DotWorld.x86_64
 printf 'Packaged native Linux game at %s\n' "$project_root/outputs/native-linux/DotWorld.sh"

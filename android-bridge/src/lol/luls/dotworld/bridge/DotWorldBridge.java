@@ -13,6 +13,10 @@ import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.AtomicFile;
+import android.util.Base64;
 import android.view.accessibility.AccessibilityManager;
 import android.view.View;
 import android.view.Window;
@@ -20,19 +24,107 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import java.security.MessageDigest;
+import java.security.KeyStore;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 import java.util.Locale;
 import org.godotengine.godot.Godot;
 import org.godotengine.godot.plugin.GodotPlugin;
 import org.godotengine.godot.plugin.UsedByGodot;
 import org.json.JSONObject;
 
-/** On-device handoff to the player's actual ChatGPT app, not an AI substitute. */
+/** Native fullscreen and device-private connection storage; legacy handoff is optional. */
 public final class DotWorldBridge extends GodotPlugin {
     // Published by OpenAI at https://chatgpt.com/.well-known/assetlinks.json.
     static final String PRODUCTION_SIGNER = "b24f4bfbb3cf293f938703b9d87027c1102cc36dc4fa206910e08927db40473c";
 
     public DotWorldBridge(Godot godot) { super(godot); }
     @Override public String getPluginName() { return "DotWorldBridge"; }
+
+    private static final String CONNECTION_ALIAS = "dotworld.private.connection.v1";
+    private String connectionStorageStatus = "not_attempted";
+    @UsedByGodot public String connectionStorageStatus() { return connectionStorageStatus; }
+
+    private AtomicFile connectionFile() {
+        return new AtomicFile(new File(getActivity().getNoBackupFilesDir(), "dot-connection"));
+    }
+
+    private SecretKey connectionKey(boolean create) throws Exception {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (store.containsAlias(CONNECTION_ALIAS)) return (SecretKey) store.getKey(CONNECTION_ALIAS, null);
+        if (!create) return null;
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(CONNECTION_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return generator.generateKey();
+    }
+
+    @UsedByGodot public boolean saveConnection(String identity, String runtimeKey) {
+        if (!identity.matches("tunnel_(?:[a-z0-9]{4}_)?[a-z0-9]{32}") || runtimeKey.length() < 20 ||
+            runtimeKey.length() > 512 || runtimeKey.contains("\n") || runtimeKey.contains("\r")) return false;
+        AtomicFile file = connectionFile();
+        FileOutputStream output = null;
+        try {
+            connectionStorageStatus = "encrypting";
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, connectionKey(true));
+            cipher.updateAAD((getActivity().getPackageName() + ":dot-connection:v1").getBytes(StandardCharsets.UTF_8));
+            JSONObject payload = new JSONObject().put("tunnel_id", identity).put("key", runtimeKey);
+            byte[] encrypted = cipher.doFinal(payload.toString().getBytes(StandardCharsets.UTF_8));
+            JSONObject envelope = new JSONObject().put("v", 1)
+                .put("iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                .put("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP));
+            output = file.startWrite();
+            output.write(envelope.toString().getBytes(StandardCharsets.UTF_8));
+            file.finishWrite(output);
+            connectionStorageStatus = "saved";
+            return true;
+        } catch (Exception ignored) {
+            connectionStorageStatus = "save_" + ignored.getClass().getSimpleName();
+            if (output != null) file.failWrite(output);
+            return false;
+        }
+    }
+
+    @UsedByGodot public String loadConnection() {
+        try {
+            AtomicFile file = connectionFile();
+            if (!file.getBaseFile().isFile() || file.getBaseFile().length() > 8192) return "{}";
+            SecretKey key = connectionKey(false);
+            if (key == null) return "{}";
+            JSONObject envelope = new JSONObject(new String(file.readFully(), StandardCharsets.UTF_8));
+            if (envelope.getInt("v") != 1) return "{}";
+            byte[] iv = Base64.decode(envelope.getString("iv"), Base64.NO_WRAP);
+            if (iv.length != 12) return "{}";
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+            cipher.updateAAD((getActivity().getPackageName() + ":dot-connection:v1").getBytes(StandardCharsets.UTF_8));
+            byte[] payload = cipher.doFinal(Base64.decode(envelope.getString("ciphertext"), Base64.NO_WRAP));
+            connectionStorageStatus = "loaded";
+            return new JSONObject(new String(payload, StandardCharsets.UTF_8)).toString();
+        } catch (Exception ignored) {
+            connectionStorageStatus = "load_" + ignored.getClass().getSimpleName();
+            return "{}";
+        }
+    }
+
+    @UsedByGodot public boolean forgetConnection() {
+        try {
+            connectionFile().delete();
+            KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            if (store.containsAlias(CONNECTION_ALIAS)) store.deleteEntry(CONNECTION_ALIAS);
+            return true;
+        } catch (Exception ignored) { return false; }
+    }
 
     @Override public void onMainResume() {
         super.onMainResume();

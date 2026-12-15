@@ -81,6 +81,8 @@ var mobile_preferences := {}
 var mobile_widgets := {}
 var mobile_safe := Rect2()
 var mobile_layout_poll := 0.0
+var dot_tunnel
+var tunnel_status_label: Label
 
 func _ready():
 	Engine.max_fps=30
@@ -116,12 +118,14 @@ func _ready():
 	if not chat_request.is_empty(): chat_delivery='Waiting for your actual Dot’s connected-computer reply. Open My Dot for controls.'
 	chat_reply_seen=saved.get('chat_reply_seen','')
 	chat_transport=saved.get('chat_transport','android' if OS.has_feature('android') else 'desktop')
+	if chat_request.is_empty() and OS.get_environment('DOTWORLD_LEGACY_HANDOFF')!='1':chat_transport='tunnel'
 	if chat_request.is_empty() and chat_transport=='mail':chat_transport='android' if OS.has_feature('android') else 'desktop'
 	chat_binding=saved.get('chat_binding','')
 	mail_profile=saved.get('mail_profile',{})
 	mail_verified=saved.get('mail_verified',false)
 	if chat_transport=='mail':chat_delivery='An older channel has a pending message. Open Connect to stop waiting before using the app connection.'
 	if chat_transport=='android':chat_delivery='Connect your own Dot in the ChatGPT Android app. Review and send there; matching replies return here.'
+	if chat_transport=='tunnel':chat_delivery='Open Connect to pair or unlock your own Dot. Messages and replies stay in this game.'
 	dot_mail=preload('res://scripts/dot_mail.gd').new()
 	add_child(dot_mail)
 	dot_mail.status_changed.connect(_mail_status)
@@ -130,6 +134,10 @@ func _ready():
 	dot_android.status_changed.connect(_android_status)
 	dot_android.reply_received.connect(_accept_android_reply)
 	add_child(dot_android)
+	dot_tunnel=preload('res://scripts/dot_tunnel.gd').new()
+	add_child(dot_tunnel)
+	dot_tunnel.configure(self)
+	dot_tunnel.status_changed.connect(_tunnel_status)
 	for directory in ['dotlink/inbox','dotlink/receipts','dotlink/activity-inbox']:DirAccess.make_dir_recursive_absolute(data_dir.path_join(directory))
 	local_conflicts=saved.get('local_conflicts',[])
 	at_neighborhood=saved.get('at_neighborhood',true) if int(saved.get('world_view_version',0))>=2 else true
@@ -179,9 +187,10 @@ func _ready():
 	_save()
 	if not '--smoke-test' in OS.get_cmdline_user_args() and not '--capture' in OS.get_cmdline_user_args() and not '--chapter-check' in OS.get_cmdline_user_args():
 		if not '--dotlink-check' in OS.get_cmdline_user_args(): _start_tray()
-		_start_dotlink()
+		if OS.get_environment('DOTWORLD_LEGACY_HANDOFF')=='1':_start_dotlink()
 	if '--smoke-test' in OS.get_cmdline_user_args(): _smoke_test()
 	if '--capture' in OS.get_cmdline_user_args(): _capture()
+	if not '--chapter-check' in OS.get_cmdline_user_args():call_deferred('_restore_private_connection')
 	if '--dot-roundtrip' in OS.get_cmdline_user_args():
 		await get_tree().create_timer(1).timeout
 		_open('talk')
@@ -488,6 +497,7 @@ func _update_chat():
 		chat_overlay.input.editable=_chat_available()
 
 func _chat_available():
+	if chat_transport=='tunnel':return is_instance_valid(dot_tunnel) and dot_tunnel.available()
 	if chat_transport=='android':return is_instance_valid(dot_android) and dot_android.available()
 	return dot_mail.account_ready if chat_transport=='mail' else _desktop_bridge_available()
 
@@ -863,6 +873,8 @@ func _journal():
 func _connect_panel():
 	panel_body.add_child(_button('Settings & quit',func(): _open('settings'),Color('#d5cbea')))
 	_text('Dot World is a standalone game and widget. Your world and saves live on your device, with no Dot World hosting account required.')
+	_tunnel_panel()
+	if OS.get_environment('DOTWORLD_LEGACY_HANDOFF')!='1':return
 	if OS.has_feature('android'):
 		_android_panel()
 		return
@@ -888,6 +900,138 @@ func _connect_panel():
 		_save()
 		_update_chat()
 		_fill_panel()))
+
+func _tunnel_panel():
+	_text('Your own Dot · private device connection')
+	_text('Pair this device with your existing Dot once. Messages, replies and world actions then stay in Dot World. Your device connects directly to OpenAI, using your own account connection.')
+	_text('One-time setup: create a private device tunnel linked to your ChatGPT workspace, with a restricted runtime key (Tunnels: Read + Use). Connect it below. In ChatGPT, add your private MCP plugin using Tunnel and this ID, then send the pairing request to your existing Dot. Use a separate tunnel for each device. Keep the game open during pairing.')
+	var credentials=preload('res://scripts/dot_credentials.gd')
+	tunnel_status_label=_label(dot_tunnel.status,17)
+	tunnel_status_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	panel_body.add_child(tunnel_status_label)
+	var identity=LineEdit.new()
+	identity.placeholder_text='Your private OpenAI tunnel ID'
+	identity.text=dot_tunnel.tunnel_id
+	identity.max_length=64
+	panel_body.add_child(identity)
+	var key=LineEdit.new()
+	key.placeholder_text='Your restricted tunnel runtime key'
+	key.secret=true
+	key.max_length=512
+	panel_body.add_child(key)
+	var remember=CheckBox.new()
+	remember.text='Remember on this device' if credentials.android_store() else 'Save encrypted with a passphrase'
+	remember.button_pressed=credentials.android_store()
+	panel_body.add_child(remember)
+	var passphrase=LineEdit.new()
+	passphrase.secret=true
+	passphrase.max_length=256
+	passphrase.placeholder_text='Save / unlock passphrase · at least 16 characters'
+	passphrase.visible=not credentials.android_store()
+	panel_body.add_child(passphrase)
+	if not credentials.android_store() and credentials.exists(data_dir):
+		panel_body.add_child(_button('Unlock saved connection',func():
+			var saved=credentials.load_saved(data_dir,passphrase.text)
+			if saved.is_empty():notify('Could not unlock this connection. Check your passphrase.')
+			elif _connect_private_dot(saved.tunnel_id,saved.key):
+				passphrase.text=''
+				_fill_panel()))
+	panel_body.add_child(_button('Connect private game',func():
+		if not chat_request.is_empty():
+			notify('Stop waiting for the pending reply before reconnecting.')
+			return
+		if not credentials.valid({'tunnel_id':identity.text.strip_edges(),'key':key.text.strip_edges()}):
+			notify('Enter a valid private tunnel ID and its restricted runtime key.')
+			return
+		if not remember.button_pressed and not credentials.forget(data_dir):
+			notify('Could not remove the previous saved connection. Check device storage.')
+			return
+		if remember.button_pressed and not credentials.save(data_dir,identity.text.strip_edges(),key.text.strip_edges(),passphrase.text):
+			notify('Could not save this connection. Desktop passphrases need at least 16 characters; check device storage.')
+			return
+		if _connect_private_dot(identity.text.strip_edges(),key.text.strip_edges()):
+			key.text=''
+			passphrase.text=''
+			_fill_panel()
+		else:notify('Enter a valid private tunnel ID and its runtime key.')))
+	panel_body.add_child(_button('Open private connection setup',func():OS.shell_open('https://platform.openai.com/settings/organization/tunnels')))
+	panel_body.add_child(_button('Connection setup guide',func():OS.shell_open('https://github.com/HelloSpaghettiBot/DotWorld/blob/codex/dot-world-activity/docs/LOCAL_DOT_CONNECTION.md')))
+	panel_body.add_child(_button('Copy one-time Dot pairing request',func():
+		DisplayServer.clipboard_set('Connect to my Dot World private device plugin. Subscribe to its message.created event with empty arguments. When I send a game message, answer as yourself using reply_to_player with its request_id. Use the world tools when appropriate and check their receipts before claiming completed actions. Use report_activity for real task work with a stable task_id and increasing sequence, then report its true completed/waiting/failed/cancelled status. Keep replying inside Dot World. This authorizes this game connection, not sharing my account or unrelated private conversations.')
+		notify('Pairing request copied. Send it once to your existing Dot after adding the private tunnel plugin.')))
+	if dot_tunnel.running:panel_body.add_child(_button('Disconnect private game',func():dot_tunnel.disconnect_tunnel()))
+	if credentials.exists(data_dir):panel_body.add_child(_button('Forget saved connection',func():
+		if not chat_request.is_empty():
+			notify('Stop waiting for the pending reply before forgetting this connection.')
+			return
+		if credentials.forget(data_dir):
+			dot_tunnel.disconnect_tunnel()
+			if FileAccess.file_exists(data_dir.path_join('dot-events.json')):DirAccess.remove_absolute(data_dir.path_join('dot-events.json'))
+			_fill_panel()
+		else:notify('The saved connection could not be removed.')))
+	if is_instance_valid(dot_tunnel.events) and dot_tunnel.events.outbox.has(chat_request) and dot_tunnel.events.outbox[chat_request].get('state')=='failed':panel_body.add_child(_button('Retry pending message',func():
+		if dot_tunnel.events.retry(chat_request):notify('Retrying the same saved message.')
+		else:notify('Reconnect your Dot subscription before retrying.')))
+	if not chat_request.is_empty():panel_body.add_child(_button('Stop waiting for current reply',_stop_chat_wait))
+
+func _connect_private_dot(identity,key):
+	if not chat_request.is_empty() and (chat_transport!='tunnel' or chat_binding!=identity):
+		notify('Stop waiting for the previous connection before changing devices.')
+		return false
+	chat_transport='tunnel'
+	if not dot_tunnel.connect_tunnel(identity,key):return false
+	_save()
+	_update_chat()
+	return true
+
+func _restore_private_connection():
+	var credentials=preload('res://scripts/dot_credentials.gd')
+	if not credentials.android_store():return
+	var saved=credentials.load_saved(data_dir)
+	if not saved.is_empty():_connect_private_dot(saved.tunnel_id,saved.key)
+
+func _tunnel_status(detail):
+	if is_instance_valid(tunnel_status_label):tunnel_status_label.text=detail
+	if chat_transport=='tunnel':
+		chat_delivery=detail
+		_update_chat()
+
+func _send_tunnel_message(text):
+	text=text.strip_edges()
+	if text.is_empty() or text.length()>6000:return false
+	if not dot_tunnel.available() or not chat_request.is_empty():return false
+	var id=Crypto.new().generate_random_bytes(16).hex_encode()
+	chat_request=id
+	chat_binding=dot_tunnel.tunnel_id
+	chat_messages.append({'role':'user','channel':'tunnel','text':text,'id':id,'at':Time.get_unix_time_from_system()})
+	if not _save():
+		chat_request=''
+		chat_binding=''
+		chat_messages.pop_back()
+		return false
+	if not dot_tunnel.events.enqueue(id,text,preload('res://scripts/dotlink_runtime.gd').snapshot(self)):
+		chat_request=''
+		chat_binding=''
+		chat_messages.pop_back()
+		_save()
+		notify('The message could not be saved for delivery. Check storage and your Dot subscription.')
+		return false
+	chat_delivery='Sending to your subscribed Dot in the background…'
+	_update_chat()
+	return true
+
+func _accept_tunnel_reply(arguments):
+	if chat_transport!='tunnel':return {'error':'This private connection is not selected.'}
+	if arguments.request_id!=chat_request:
+		for message in chat_messages:
+			if message.get('role')=='assistant' and message.get('channel')=='tunnel' and message.get('connection')==dot_tunnel.tunnel_id and message.get('id')==arguments.request_id:
+				return {'status':'already_received'} if message.text==arguments.text else {'error':'This request already has a different reply.'}
+		return {'error':'The message was cancelled or does not belong to this connection.'}
+	if chat_binding!=dot_tunnel.tunnel_id:return {'error':'This private connection has no matching pending message.'}
+	var id=chat_request
+	if not _accept_channel_reply({'source':'actual_chatgpt_dot','request_id':id,'text':arguments.text,'commands':[]},'tunnel'):return {'error':'The game could not persist your reply. Retry with the same request_id and text.'}
+	dot_tunnel.events.cancel(id)
+	return {'status':'received','request_id':id}
 
 func _android_panel():
 	_text('Your own Dot · ChatGPT Android app')
@@ -977,8 +1121,15 @@ func _mail_panel():
 
 func _stop_chat_wait():
 	var stopped=chat_request
+	var binding=chat_binding
 	chat_request=''
 	chat_binding=''
+	if not _save():
+		chat_request=stopped
+		chat_binding=binding
+		notify('Could not save cancellation. Check storage before stopping this message.')
+		return
+	if chat_transport=='tunnel' and is_instance_valid(dot_tunnel.events):dot_tunnel.events.cancel(stopped)
 	dot_mail.stop_waiting()
 	if is_instance_valid(dot_android):dot_android.clear(stopped)
 	chat_delivery='Stopped waiting here. Your Dot may still finish its task.'
@@ -1019,12 +1170,13 @@ func _accept_channel_reply(reply,channel):
 	var previous_messages=chat_messages.duplicate(true)
 	var previous_request=chat_request
 	var previous_binding=chat_binding
-	chat_messages.append({'role':'assistant','source':'actual_chatgpt_dot','channel':channel,'text':reply.text,'id':chat_request,'at':Time.get_unix_time_from_system()})
+	chat_messages.append({'role':'assistant','source':'actual_chatgpt_dot','channel':channel,'connection':chat_binding,'text':reply.text,'id':chat_request,'at':Time.get_unix_time_from_system()})
 	chat_messages=chat_messages.slice(maxi(0,chat_messages.size()-60))
 	chat_request=''
 	chat_binding=''
 	if channel=='mail':mail_verified=true
 	chat_delivery=('Matching reply received from your ChatGPT Android app.' if channel=='android' else 'Matching authenticated email reply received from your configured Dot.')+(' '+str(queued)+' game commands queued; completion is recorded separately.' if queued else '')
+	if channel=='tunnel':chat_delivery='Your Dot replied through the private connection.'
 	if not _save():
 		chat_messages=previous_messages
 		chat_request=previous_request
@@ -1038,6 +1190,13 @@ func _accept_channel_reply(reply,channel):
 	return true
 
 func _talk_panel():
+	if chat_transport=='tunnel':
+		_text(chat_delivery)
+		panel_body.add_child(_button('Chat here',func():
+			_open('home')
+			chat_overlay.focus_chat()))
+		panel_body.add_child(_button('Private Dot connection',func():_open('connect')))
+		return
 	if chat_transport=='android':
 		_text(chat_delivery)
 		panel_body.add_child(_button('Chat here',func():
@@ -1092,6 +1251,9 @@ func _bridge_script():
 	return helper
 
 func _open_actual_dot(call_voice=false):
+	if chat_transport=='tunnel':
+		_open('connect')
+		return
 	if OS.has_feature('android'):
 		if not dot_android.open_dot():notify('Install the official ChatGPT Android app and sign in to your own Dot.')
 		return
@@ -1103,6 +1265,7 @@ func _open_actual_dot(call_voice=false):
 	else: notify('The desktop Dot handoff helper is missing.')
 
 func _send_dot_message(text):
+	if chat_transport=='tunnel':return _send_tunnel_message(text)
 	if chat_transport=='android':return _send_android_message(text)
 	if chat_transport=='mail':return _send_mail_message(text)
 	if not _desktop_bridge_available():
@@ -1181,7 +1344,7 @@ func _send_mail_message(text):
 	return true
 
 func _poll_dot_reply():
-	if chat_transport in ['mail','android']:return
+	if chat_transport in ['mail','android','tunnel']:return
 	var status_file=data_dir.path_join('dot-bridge-status.json')
 	if FileAccess.file_exists(status_file):
 		var status=JSON.parse_string(FileAccess.get_file_as_string(status_file))
@@ -1615,6 +1778,7 @@ func _set_linux_window_visibility(show_window):
 
 func _quit_application():
 	_save()
+	if is_instance_valid(dot_tunnel):dot_tunnel.disconnect_tunnel()
 	if tray_pid>0 and OS.is_process_running(tray_pid): OS.kill(tray_pid)
 	if dotlink_pid>0 and OS.is_process_running(dotlink_pid): OS.kill(dotlink_pid)
 	DirAccess.remove_absolute(data_dir.path_join('dotlink-status.json'))

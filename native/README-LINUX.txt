@@ -1,4 +1,4 @@
-Dot World 0.4.1 — Linux early prototype
+Dot World 0.5.0 — Linux early prototype
 
 Run ./DotWorld.sh (or launch Play in the itch desktop app).
 A standalone Godot game; no browser is used to draw the game.
@@ -16,10 +16,20 @@ wheel zooms. Inside: WASD and floor clicks move; click furniture to use it.
 Menus keep your current room/world behind them.
 
 Linux desktop dependencies: a systemd user session, flock, Python 3, python-dbus, PyGObject/GdkPixbuf.
-The actual ChatGPT Dot bridge additionally needs Pillow, xdotool,
-ImageMagick, XWayland, the signed-in ChatGPT desktop app and connected
-computer permission. The calibrated ChatGPT content size is 1920x1034.
-This early bridge is sensitive to UI changes; it is not a public Dot API.
+
+Actual Dot connection: Open Connect for one-time private account pairing.
+The game uses native outbound OpenAI Secure MCP Tunnels + MCP Events.
+After pairing, type and receive replies/actions in the game without opening
+ChatGPT for each message. Use YOUR own eligible account, private device
+tunnel and restricted runtime key (Tunnels Read + Use). No Linux helper,
+mail account, shared Dot account or developer-hosted server is required.
+Desktop may save the connection encrypted with a passphrase of at least
+16 characters; unlock it once per game session.
+Setup: https://github.com/HelloSpaghettiBot/DotWorld/blob/codex/dot-world-activity/docs/LOCAL_DOT_CONNECTION.md
+
+This is a private-device beta, not a public zero-setup ChatGPT login.
+Actual Linux and independent Android reply/action receipts were verified.
+The legacy visible-app bridge is hidden behind a development flag.
 
 Actual Dot activity: when Dot reports a real task through local DotLink,
 its avatar reads, types/builds, writes, waits or celebrates. Reports expire
@@ -42,8 +52,8 @@ Light each court to form the next bridge, then claim the Star Vault.
 Playable: home, care, free starter customization, outdoor exploration,
 visible gathering, cooking, starter puzzles/battles, memory, gardening
 and achievements. Multiplayer, hosted sync, rich adventure regions
-and the Android home-screen widget are unfinished. Android's ChatGPT app
-bridge is experimental and requires physical testing. Linux x86_64 tested on KDE/NVIDIA;
+and the Android home-screen widget are unfinished. Physical Android testing
+is pending. Linux x86_64 tested on KDE/NVIDIA;
 other desktop setups and bridge layouts are not yet verified.
 
 Third-party art and engine license notices are included in licenses/.

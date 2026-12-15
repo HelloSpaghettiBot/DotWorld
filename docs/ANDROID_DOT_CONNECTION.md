@@ -1,37 +1,29 @@
-# Android actual-Dot connection — development, incomplete
+# Android actual-Dot connection
 
-The requirement is an Android game message → that player's actual ChatGPT Dot → in-game reply and allowed game action, with continuity after restart. It must work without a Linux computer, developer account, hosted Dot World backend or owner VPS. A generic model response and synthetic tests do not meet that gate.
+The normal Android connection now runs inside Godot using HTTPS, OpenAI Secure MCP Tunnels and MCP Events. It does not open the ChatGPT app for routine messages and does not need a Linux computer or hosted Dot World server. Each player pairs their own existing Dot through their own private device tunnel. See [setup](LOCAL_DOT_CONNECTION.md).
 
-## Current direction
+## Actual verification, December 15, 2026
 
-The owner explicitly rejected email as the connection focus. The normal Connect screen now targets the official ChatGPT Android app. Earlier email code remains isolated behind `DOTWORLD_EXPERIMENTAL_MAIL=1` for regression access; no account has been configured and no default email setup is shown.
+An API35 x86-64 Android emulator ran an isolated QA app using the real native game. The official ChatGPT app was absent, the owner's ChatGPT browser work tab was closed, and the Linux game/poller was stopped. The Android game delivered its message to the owner's pre-existing Dot. That Dot called `reply_to_player`, `set_goal` and `get_command_status`; the actual reply, requested goal and completed receipt were saved by Android. All three MCP response uploads returned HTTP 200. No replacement model or synthetic reply supplied this proof.
 
-The native Java Godot plugin opens `https://chatgpt.com/dots` explicitly in `com.openai.chatgpt`. This route is declared by the genuine Android app. Before opening or reading it, the bridge checks the installed package signer against OpenAI's published production SHA-256 fingerprint. This verifies the app publisher, not which account or Dot is signed in.
+The Android automatic reconnect test uses a full force-stop/relaunch, removes its plaintext QA bootstrap before restart, and reloads the connection only through Android Keystore. It passed: the same Dot returned a second actual reply, action and completed receipt after relaunch. No physical phone testing is claimed.
 
-The player signs in and sets up their own Dot in ChatGPT. After a prominent local consent dialog, Android requires the player to enable the protected Accessibility service. It is restricted to the ChatGPT package and an active, user-started game request. It excludes password fields and does not capture screenshots, other apps or account tokens. Consent can be withdrawn in the game and the service disabled in Android Settings.
+## Implementation
 
-Sending saves a random request ID and game message first. The bridge opens the Dot link, looks for one supported English multiline message composer and prepares the request only if that composer is empty. It never taps Send. The player must review that this is their actual Dot conversation and send there. Unsupported layouts, login screens, existing drafts and ambiguous composers must not be guessed or overwritten. If the layout prevents preparation, Connect → Copy pending game message explicitly copies the request for the player to paste and send in their Dot. This also resumes reply capture after a draft-related block. A `/dots` link by itself does not prove the account has Dot available.
+- `native/scripts/dot_tunnel.gd`: bounded native outbound poll/response transport, request correlation, original command shard tokens, response deadlines and eleven local game tools. The same GDScript implementation serves all four platforms.
+- `dot_events.gd`: persisted verified subscriptions, callback challenge, account binding, event outbox, bounded retries, delivery acknowledgements, cancellation and idempotent unsubscribe.
+- `dot_webhook.gd`: Standard Webhooks signatures, brief signing-key overlap, HTTPS only, public DNS validation, pinned validated addresses, original TLS hostname, and no redirects.
+- `dot_credentials.gd` and `DotWorldBridge.java`: Android Keystore AES-GCM, non-exportable encryption key and encrypted atomic no-backup storage. The private key is not in `home.json` or an APK asset. Forgetting the connection removes the encrypted material and alias.
+- Existing game transcript, speech bubbles, action queue and completed/failed receipts handle actual replies and world actions. Offline gameplay stays local.
 
-The reply instruction requests structured text with the matching ID, actual answer and optional bounded move/interact/goal actions. The outgoing prompt contains no complete matching response example, so it cannot be accepted as its own reply. Complete matching reply text must remain stable before capture. A source tag is a protocol field, not cryptographic proof of Dot identity. Real signed-in UI verification is still required.
+The old Android Accessibility handoff is hidden behind `DOTWORLD_LEGACY_HANDOFF=1`; it is not required by the normal connection. Email is not the connection path. The native plugin still restores immersive fullscreen on resume. No ChatGPT login tokens, cookies, passwords or unrelated app screens are read.
 
-Returning to the game displays the matching reply in the existing translucent chat and following bubble. Commands use deterministic IDs and the existing durable effect/arrival rules. A reply is saved before the native handoff is acknowledged. One request can be pending; process restart never automatically resends it. Pending handoffs expire after 15 minutes. Stop waiting abandons local capture, not a task already sent in ChatGPT. Background notifications, streaming activity, voice and AppWidget integration are separate unfinished work.
+## Reproducible QA
 
-## Build and verification
+Run `scripts/check-android-tunnel.py` under the agent resource slice, explicitly passing a private tunnel ID, key-file path and existing verified events-file path. It exports a distinct debuggable QA package, injects private configuration through adb stdin AFTER installation, tests real replies/actions and Keystore restart, then removes the QA package and stops its own emulator/adb server. No owner configuration is compiled into the APK.
 
-`android-bridge/` contains the Java plugin, protected service, manifest and native instrumentation checks. `native/scripts/dot_android.gd` wraps the plugin; `dot_app_protocol.gd` validates the bounded game protocol. `native/android_bridge_checks.gd` exercises game chat/action/save/cancellation with an explicitly synthetic native fixture.
+Godot/Gradle builds and emulator tests run sequentially under the one-core aggregate slice with a 4 GiB memory cap. Gradle uses one worker, 1536 MiB heap and in-process Kotlin. The emulator has one guest core and 1536 MiB guest RAM. Owner applications are never CPU capped.
 
-`scripts/prepare-android-bridge.py` compiles the AAR against the official Godot library, installs the matching Gradle template if needed and sets one worker, a 1536 MiB heap and in-process Kotlin. Generated engine files and binaries are ignored. `scripts/export-android.py` builds the signed development APK using the private local signing configuration.
+## Remaining boundaries
 
-`scripts/check-android-app-bridge.py` uses a separate API35 Google APIs emulator with ARM translation to install original ChatGPT splits after checking every split's production signature. It checks native parsing, permission declarations, expiry and real package/link resolution, then opens the game and genuine ChatGPT app. It does not log in or send messages. Its parser fixtures are not a real Dot round trip.
-
-All local work stays sequential under the one-core limit. Android emulation has a 4 GiB aggregate cap, one guest core and 1536 MiB guest RAM. No owner game save or VPS is used. The desktop game stays closed.
-
-## Release gates
-
-- Signed development APK includes the native plugin and restricted service.
-- Native Android and game integration checks pass; actual ChatGPT UI opens normally.
-- **Outstanding:** player-owned signed-in Dot message, captured reply, real command completion and restart continuity.
-- **Outstanding:** physical Android device, supported composer selectors/locales, permission revocation and process termination checks.
-- Windows/macOS actual-Dot transport and Android AppWidget remain unfinished. The owner authorized publishing 0.4.1 for their own physical Android test. Keep the connection labelled experimental; publishing a test build does not satisfy the actual-Dot gates.
-
-Official references: [Dot channels](https://learn.chatgpt.com/docs/dots/channels), [OpenAI Android signing association](https://chatgpt.com/.well-known/assetlinks.json), [Godot Android plugins](https://docs.godotengine.org/en/stable/tutorials/platform/android/android_plugin.html), [Android accessibility services](https://developer.android.com/guide/topics/ui/accessibility/service).
+Physical Android testing is for the owner to perform. No Android home-screen widget, always-on background foreground service, notification channels, voice, multiplayer or cloud save sync is claimed. Account features and custom MCP permissions vary; this is a private setup beta, not a zero-setup public plugin. Windows/macOS share the native connection code but have not been executed on native hardware here.

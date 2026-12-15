@@ -9,11 +9,14 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Android fullscreen landscape expansion, safe-area HUD, translucent analog stick, Use/Hop actions, swipe/pinch camera, compact menu/chat and saved opacity/size/spacing/sensitivity/left-handed preferences.
 - [x] Writable device-local saves and save-on-pause; Linux portable saves preserved.
 - [x] Windows/macOS native status icon code; accessible Settings & quit.
-- [ ] Actual Dot transport on Windows, macOS and Android; native hardware verification across all platforms.
-- [ ] Priority: real Android message → player's actual Dot → game reply/action, without a connected Linux PC. Current development targets the signed-in ChatGPT app, with an opt-in Android accessibility handoff and player-reviewed Send. Actual account verification remains outstanding.
+- [x] Native tunnel/event connection shared by all platforms; actual existing-Dot reply/action verified on Linux and independent Android.
+- [ ] Native Windows/Mac execution and physical Android checks.
+- [x] Actual-Dot replies/actions entirely inside Dot World after private pairing: Linux and Android real message/reply/action receipts verified with ChatGPT closed.
+- [x] Independent Android game → existing actual Dot → in-game reply/action; no ChatGPT app, Linux helper, hosted Dot World backend or owner VPS.
+- [x] Android Keystore force-stop/relaunch continuity, second actual round trip and native regression suites.
 - [x] Remove email setup from the normal connection screen; preserve earlier experiments behind an explicit development flag.
 - [x] Native Android instrumentation: official ChatGPT signer and `/dots` resolution, protected service, consent/expiry and bounded parser checks; actual Android game chat/action/save/cancel checks with synthetic replies.
-- [ ] Physical Android: own actual Dot, draft protection, prepare/paste/send, reply capture, real command completion and restart continuity. Owner is testing the published experimental build.
+- [ ] Physical Android: initial private pairing, background event delivery, actual Dot reply/action and restart continuity with ChatGPT closed.
 - [ ] Android widget, notification channels and player-controlled cross-device save transfer.
 
 ## Native Linux foundation

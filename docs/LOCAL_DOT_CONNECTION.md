@@ -1,45 +1,33 @@
-# Standalone actual Dot connection — owner requirements, December 14, 2026
+# Your actual Dot in Dot World
 
-The released 0.4.0 Windows, macOS and Android builds do not yet meet the actual-Dot connection requirement. Their local-only status must remain explicit. Do not describe another release as complete until its actual Dot request/reply path is verified on that platform.
+Dot World uses a private outbound OpenAI Secure MCP Tunnel and MCP Events. A message typed in the game wakes the existing ChatGPT Dot that subscribed during pairing. That Dot calls the game's reply and world-action tools; replies appear in the translucent chat and speech bubble. Gameplay, customization, saves and action receipts stay on the device. There is no Dot World backend, developer account or owner VPS.
 
-## Required boundary
+This is an advanced private-device beta. It requires access to ChatGPT Dots, custom MCP plugins, MCP Events and OpenAI tunnel/workspace administration. A tunnel does not provide public marketplace distribution or a universal “sign in with ChatGPT” API. Each player sets up their own account connection. An API-created replacement assistant is never substituted.
 
-- Each player connects only their own actual ChatGPT Dot through their own account and permissions.
-- No owner Dot credential, shared account, prelinked owner profile or owner conversation ships in any build.
-- Never use the owner's existing VPS for Dot World.
-- No separately hosted Dot World backend. Keep game simulation, identity/customization, saves, commands and receipts on the player's device. This is a standalone game/widget, not a hosted service.
-- GitHub and itch.io distribute builds. Earlier permission to consider free hosting does not override the latest explicit requirement to avoid hosting game servers.
-- ChatGPT Dot itself remains an online OpenAI service. Offline gameplay must not fabricate actual-Dot replies or task activity.
+## One-time setup for each device
 
-## Verified research, not completed integration
+1. In [OpenAI Platform → Tunnels](https://platform.openai.com/settings/organization/tunnels), create a private device tunnel associated with YOUR ChatGPT workspace. Create a restricted runtime API key with **Tunnels: Read + Use**. Keep administrative keys out of the game. Set an appropriate expiration and replace/revoke the key through Platform when needed.
+2. Open **Connect** in Dot World. Enter the tunnel ID and restricted runtime key. Android can remember them using Android Keystore. Desktop can save an encrypted connection with a passphrase of at least 16 characters; unlock it once per game session. Leaving persistence unchecked removes a previous saved connection and keeps this session in memory only.
+3. Keep the game running. In ChatGPT Plugins, add a **private custom MCP plugin**, choose **Tunnel**, and enter this device's tunnel ID. OpenAI authenticates the tunnel; the MCP endpoint inside it needs no separate public listener. Give it a recognizable private name. Refresh its tools if an old catalog is shown.
+4. In Dot World, copy the one-time pairing request. Send it to your **existing actual Dot** in ChatGPT, selecting your private device plugin if necessary. That Dot must subscribe to `message.created` with empty arguments. The game verifies ownership of the signed HTTPS callback before activating the subscription.
+5. Return to Dot World and send a message. No ChatGPT window, app switch, clipboard paste or Send tap is needed for routine game messages. The Dot's actual reply returns through `reply_to_player`; world tools use separate durable receipts.
 
-Official OpenAI Secure MCP Tunnel documentation provides an outbound-only path from a private local MCP endpoint to supported OpenAI products. It avoids a separately hosted Dot World server and public inbound ports. Each user needs their own tunnel/workspace association, a runtime API key and appropriate tunnel/custom-MCP permissions. It is not a universal zero-setup ChatGPT login API. The docs do not support public plugin submission/distribution through a tunnel alone.
+Use a different tunnel for each device. Only one live runtime should poll a given tunnel ID. Do not bundle a developer's tunnel, key, subscription, callback secret, conversation or save in a public build. Account setup belongs to the player; there is no shared owner Dot.
 
-Official tunnel-client v0.0.23 has published Linux, Windows and macOS artifacts. Its release has no Android artifact. Android packaging, background execution and an actual Dot round trip remain unverified. Do not equate a desktop tunnel proof with an independently connected Android app.
+## Connection behavior
 
-A next implementation should first prove a local private request/reply and game-command round trip with the player's actual Dot, then verify each platform's transport and account isolation. The tunnel candidate must also demonstrate how a game message wakes the actual Dot; a readable MCP endpoint alone does not establish automatic chat delivery.
+Network interruptions retry with the same event ID. A 2xx webhook response means delivered, not that Dot replied. Accepted delivery is remembered across restart until the actual reply is saved. Duplicate replies do not duplicate the transcript. Stop waiting durably cancels local capture; Dot may still finish work already received. Failed delivery can be retried explicitly in Connect. Changing connections cannot consume another connection's pending reply.
 
-No hosted relay is deployed or included in a release. No current game build contacts the owner's VPS.
+Android remembers a connection with a non-exportable AES-GCM Android Keystore key; encrypted material is stored in the app's no-backup directory. Forget saved connection deletes that material and its Keystore alias. Desktop stores an encrypted file outside the game save and requires the player's passphrase to unlock. The runtime key is never placed in command arguments, game saves, release packages or ordinary diagnostics.
 
-## Implemented standalone direction (unreleased)
+The Android foreground game is independently connected. Android may suspend a background game; continuous service notifications and the home-screen AppWidget remain separate unfinished work. This release does not promise offline AI, passive access to all ChatGPT activity, cloud save synchronization or multiplayer. Dot can report actual task activity through `report_activity`; the avatar reflects those reports and expires stale heartbeats rather than inventing work.
 
-The native app no longer imports or creates its former hosted cloud client. Care, unlocks and progress commit to the device save; new actions do not accumulate a future hosted-sync queue. Old migration metadata is preserved without replaying or discarding it. The historical Worker/browser prototype remains source only.
+## Verification
 
-Desktop widget mode uses the same live world, avatar, pending chat and save as the full game. It has a compact 480×640 canvas, optional always-on-top, care shortcuts, chat, follow camera, full-game expansion and tray hide/restore. It does not open a website or launch a second pet. Android AppWidget support is a separate, unfinished implementation.
+On December 15, 2026, the owner's pre-existing Dot completed an actual native Linux message/reply/action round trip, then a second after restart with the ChatGPT browser tab closed. An isolated Android API35 app, with ChatGPT absent and the desktop game helper stopped, independently sent a game message and received that same Dot's reply, `set_goal` action and a completed receipt verified by `get_command_status`. The Windows executable also completed the actual message/reply/action/receipt round trip under an isolated Proton Wine 10 prefix on Linux. Synthetic protocol checks are reported separately. A second Android round trip passed after force-stop/relaunch, with its plaintext setup file removed and the connection restored only from Android Keystore.
 
-The Linux actual-Dot visible-app bridge remains the existing transport. Adding widget mode does not establish a new transport for Windows, macOS or Android, or make the calibrated Linux bridge universally compatible.
+The same native Godot HTTPS/event implementation is used on Linux, Android, Windows and macOS. Native Windows and Mac execution has not been tested on this Linux PC; export success alone is not physical-device verification. No prior visible-app or email handoff is presented as the normal connection. Legacy experiments remain behind explicit development flags.
 
-## Android connection work (unreleased and incomplete)
+See [Android evidence](ANDROID_DOT_CONNECTION.md), [roadmap](ROADMAP.md) and [verification](VERIFICATION_0.5.0.md).
 
-The owner explicitly made independent Android actual-Dot connectivity the immediate priority. Desktop tests are not an Android completion gate.
-
-The owner rejected email as the connection focus. The normal Connect screen now offers the on-device ChatGPT app bridge on Android; email is hidden behind an explicit development flag. No mail credential is needed for this path.
-
-The native bridge pins the official ChatGPT Android package signer, opens its verified `/dots` link, and uses an explicitly enabled Android Accessibility service for a pending game request. The player reviews and taps Send in their actual Dot conversation. The service excludes password fields and other apps, leaves existing drafts untouched, and captures only a structured matching reply. Replies enter the existing native chat/bubbles and bounded, durable action queue. This requires no desktop helper, hosted Dot World service or owner VPS.
-
-This remains experimental. The `/dots` route and publisher signature do not establish Dot availability or prove the selected account's Dot identity. A signed-in actual-Dot message, reply capture, real action completion and restart continuity are required before release. Native/synthetic tests do not satisfy those gates. See [Android implementation and evidence](ANDROID_DOT_CONNECTION.md). Background notifications, voice, continuous work observation and AppWidget remain separate unfinished work.
-
-Sources:
-- https://developers.openai.com/api/docs/guides/secure-mcp-tunnels
-- https://learn.chatgpt.com/docs/dots/computers-and-apps
-- https://learn.chatgpt.com/docs/dots/channels
+Official contracts: [Secure MCP Tunnels](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels), [MCP Events](https://developers.openai.com/plugins/build/mcp-events), [connect a private MCP plugin](https://developers.openai.com/plugins/deploy/connect-chatgpt), [tunnel wire protocol](https://github.com/openai/tunnel-client/blob/main/docs/protocol.md), [Android Keystore](https://developer.android.com/reference/android/security/keystore/KeyGenParameterSpec).
