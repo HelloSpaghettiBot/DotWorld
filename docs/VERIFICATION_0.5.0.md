@@ -19,3 +19,7 @@ The native synthetic suite passes 77 checks covering callback ownership, exact s
 ## Limits
 
 No physical Android, native Windows or Mac run is claimed. The game connection is an advanced private-device setup requiring the player’s own eligible OpenAI/ChatGPT account. Android app background suspension and an AppWidget are not implemented. No Dot World backend or owner VPS is used. macOS is not Apple notarized and Windows is unsigned.
+
+## Release manifest correction
+
+The final artifact check found Android manifest-merger compatibility permissions from the native bridge library’s missing target SDK: phone state and legacy external storage. The bridge now declares minimum API24/target API36. The export script rejects any final APK uses-permission set other than INTERNET. This changes library metadata, not the tested native game or connection code. The rebuilt release is checked before publication.

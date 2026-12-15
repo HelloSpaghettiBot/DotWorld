@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Export a release APK; signing material stays in the private local tools store."""
-import json,os,secrets,subprocess
+import json,os,secrets,subprocess,re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 TOOLS=ROOT.parent/'.dotworld-tools'
@@ -24,3 +24,8 @@ env['ANDROID_USER_HOME']=str(TOOLS/'android-user')
 subprocess.run(['python3',str(ROOT/'scripts/prepare-android-bridge.py')],env=env,check=True)
 godot=os.environ.get('GODOT_BIN',str(TOOLS/'godot-4.6.3/Godot_v4.6.3-stable_linux.x86_64'))
 subprocess.run([godot,'--headless','--path',str(ROOT/'native'),'--export-release','Android',str(ROOT/'outputs/native-android/DotWorld.apk')],env=env,check=True)
+badging=subprocess.check_output([str(TOOLS/'android-sdk/build-tools/35.0.1/aapt2'),'dump','badging',str(ROOT/'outputs/native-android/DotWorld.apk')],env=env,text=True)
+permissions=set(re.findall(r"^uses-permission: name='([^']+)'",badging,re.M))
+if permissions!={'android.permission.INTERNET'}:
+ raise SystemExit('Unexpected Android permissions: '+', '.join(sorted(permissions)))
+print('Android release permission gate passed: INTERNET only.')
