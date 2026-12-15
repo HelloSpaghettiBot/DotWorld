@@ -1,5 +1,14 @@
 # Dot World distribution
 
+## 0.5.0 — actual Dot chat inside the game
+
+Published December 15, 2026 at [GitHub v0.5.0](https://github.com/HelloSpaghettiBot/DotWorld/releases/tag/v0.5.0) and [itch.io](https://lulssquad.itch.io/dot-world). [Direct signed Android APK](https://github.com/HelloSpaghettiBot/DotWorld/releases/download/v0.5.0/DotWorld-0.5.0-android.apk). Release source commit: `2730d4c`; private pairing guide is linked in each package and the public listing.
+
+Actual Linux, independent Android (including Keystore restart), and Windows executable under Proton message/reply/action/receipt proofs passed with the existing Dot. No ChatGPT app switch is needed for routine game messages. Each player needs their own eligible account and private device connection; no owner account or VPS is distributed or used. Native Windows/Mac hardware and physical Android remain unverified. See [verification](VERIFICATION_0.5.0.md).
+
+All ten GitHub asset digests matched local files. Itch processed Linux build 2728251/upload 21425935, Windows 2728254/21439300, macOS 2728255/21439312 and Android 2728257/21439322 as 0.5.0. Fresh downloads matched all 52 staged files by SHA-256. The rebuilt Android manifest declares only INTERNET and retains the previous signing key. All public platform names, description and install/pairing instructions were updated. The existing luls-to-itch link serves these downloads; no luls server changes or VPS connection were made.
+
+
 ## 0.4.0 — platform builds
 
 Release artifacts: Linux x86-64, Windows x64, macOS Universal 2 and signed Android ARM64/x86-64 APK. Public stages use explicit inputs and contain no saved games, conversations or signing material. Archive sizes and SHA-256 digests are recorded in [RELEASE_0.4.0_FILES.json](RELEASE_0.4.0_FILES.json); platform checks and connection limits are in [VERIFICATION_0.4.0.md](VERIFICATION_0.4.0.md).
