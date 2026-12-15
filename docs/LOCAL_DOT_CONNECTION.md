@@ -33,15 +33,11 @@ The Linux actual-Dot visible-app bridge remains the existing transport. Adding w
 
 The owner explicitly made independent Android actual-Dot connectivity the immediate priority. Desktop tests are not an Android completion gate.
 
-A native mail-channel implementation now uses the same Godot TLS, SMTP, IMAP, MIME and request/command code on Android and desktop. It runs on the player's own device and talks directly to the player's mail provider. It has no Linux helper, developer relay, hosted game backend or owner account. Android's export now requests INTERNET permission.
+The owner rejected email as the connection focus. The normal Connect screen now offers the on-device ChatGPT app bridge on Android; email is hidden behind an explicit development flag. No mail credential is needed for this path.
 
-The first provider implementation is Gmail: verified implicit TLS to smtp.gmail.com:465 and imap.gmail.com:993, session-only app password, one configured Dot recipient, read-only inbox search and PEEK retrieval. Mailbox access is powerful even though the app requests only matching game replies; this is an experimental setup, not a completed public OAuth onboarding flow. The player must have their actual Dot's Email channel enabled, and the sending address must be the one used for ChatGPT. Email availability and Gmail app-password eligibility are account prerequisites. This is not a universal connection for every ChatGPT account.
+The native bridge pins the official ChatGPT Android package signer, opens its verified `/dots` link, and uses an explicitly enabled Android Accessibility service for a pending game request. The player reviews and taps Send in their actual Dot conversation. The service excludes password fields and other apps, leaves existing drafts untouched, and captures only a structured matching reply. Replies enter the existing native chat/bubbles and bounded, durable action queue. This requires no desktop helper, hosted Dot World service or owner VPS.
 
-Replies require the configured sender, exact In-Reply-To ID, Gmail's receiver-side DMARC pass/alignment and matching bounded JSON payload. A mailbox authentication result is channel evidence, not a cryptographically verified native Dot ID. Only movement, marker interaction and goal-setting commands are accepted, with durable deterministic IDs and the existing local effect/arrival receipts. Nothing from an email executes as code. The connection screen saves addresses but not the app password; a restart requires entering it locally again and resumes waiting without automatically resending.
-
-Email is asynchronous. It does not provide streamed voice, continuously observed task activity or Android background/AppWidget delivery. Public downloads remain labelled incomplete until a real Android game message → own actual Dot → in-game reply and command effect is verified. Synthetic protocol fixtures and TLS/greeting probes are explicitly insufficient for that gate.
-
-The repository does not contain a configured player mail credential or verified Dot mail address. A live authenticated mail round trip is still outstanding; do not call this work done.
+This remains experimental. The `/dots` route and publisher signature do not establish Dot availability or prove the selected account's Dot identity. A signed-in actual-Dot message, reply capture, real action completion and restart continuity are required before release. Native/synthetic tests do not satisfy those gates. See [Android implementation and evidence](ANDROID_DOT_CONNECTION.md). Background notifications, voice, continuous work observation and AppWidget remain separate unfinished work.
 
 Sources:
 - https://developers.openai.com/api/docs/guides/secure-mcp-tunnels

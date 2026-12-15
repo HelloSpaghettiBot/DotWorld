@@ -73,13 +73,15 @@ var chat_binding := ''
 var mail_profile := {}
 var mail_verified := false
 var mail_status_label: Label
+var dot_android
+var android_status_label: Label
 
 func _ready():
 	Engine.max_fps=30
 	get_tree().auto_accept_quit=false
 	data_dir=OS.get_environment('DOTWORLD_DATA_DIR')
 	if data_dir.is_empty(): data_dir=OS.get_user_data_dir()
-	if not _desktop_bridge_available(): chat_delivery='Open Connect to set up your own Dot. The native mail channel is experimental; actual-Dot delivery on this platform is not yet verified.'
+	if not _desktop_bridge_available(): chat_delivery='Open Connect to set up your own Dot. Actual-Dot delivery on this platform is not yet verified.'
 	DirAccess.make_dir_recursive_absolute(data_dir)
 	var file=data_dir.path_join('home.json')
 	var saved=JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
@@ -101,15 +103,21 @@ func _ready():
 	chat_request=saved.get('chat_request','')
 	if not chat_request.is_empty(): chat_delivery='Waiting for your actual Dot’s connected-computer reply. Open My Dot for controls.'
 	chat_reply_seen=saved.get('chat_reply_seen','')
-	chat_transport=saved.get('chat_transport','desktop')
+	chat_transport=saved.get('chat_transport','android' if OS.has_feature('android') else 'desktop')
+	if chat_request.is_empty() and chat_transport=='mail':chat_transport='android' if OS.has_feature('android') else 'desktop'
 	chat_binding=saved.get('chat_binding','')
 	mail_profile=saved.get('mail_profile',{})
 	mail_verified=saved.get('mail_verified',false)
-	if chat_transport=='mail':chat_delivery='Mail channel locked. Enter your own mail app password in Connect to resume.'
+	if chat_transport=='mail':chat_delivery='An older channel has a pending message. Open Connect to stop waiting before using the app connection.'
+	if chat_transport=='android':chat_delivery='Connect your own Dot in the ChatGPT Android app. Review and send there; matching replies return here.'
 	dot_mail=preload('res://scripts/dot_mail.gd').new()
 	add_child(dot_mail)
 	dot_mail.status_changed.connect(_mail_status)
 	dot_mail.reply_received.connect(_accept_mail_reply)
+	dot_android=preload('res://scripts/dot_android.gd').new()
+	dot_android.status_changed.connect(_android_status)
+	dot_android.reply_received.connect(_accept_android_reply)
+	add_child(dot_android)
 	for directory in ['dotlink/inbox','dotlink/receipts','dotlink/activity-inbox']:DirAccess.make_dir_recursive_absolute(data_dir.path_join(directory))
 	local_conflicts=saved.get('local_conflicts',[])
 	at_neighborhood=saved.get('at_neighborhood',true) if int(saved.get('world_view_version',0))>=2 else true
@@ -397,6 +405,7 @@ func _update_chat():
 		chat_overlay.input.editable=_chat_available()
 
 func _chat_available():
+	if chat_transport=='android':return is_instance_valid(dot_android) and dot_android.available()
 	return dot_mail.account_ready if chat_transport=='mail' else _desktop_bridge_available()
 
 func _refresh():
@@ -768,7 +777,11 @@ func _journal():
 func _connect_panel():
 	panel_body.add_child(_button('Settings & quit',func(): _open('settings'),Color('#d5cbea')))
 	_text('Dot World is a standalone game and widget. Your world and saves live on your device, with no Dot World hosting account required.')
-	_mail_panel()
+	if OS.has_feature('android'):
+		_android_panel()
+		return
+	if OS.get_environment('DOTWORLD_EXPERIMENTAL_MAIL')=='1':_mail_panel()
+	if not chat_request.is_empty():panel_body.add_child(_button('Stop waiting for current reply',_stop_chat_wait))
 	if not _desktop_bridge_available():
 		_text('This platform’s actual-Dot round trip is still unverified. Android’s home-screen widget and multiplayer are unfinished.')
 		return
@@ -789,6 +802,53 @@ func _connect_panel():
 		_save()
 		_update_chat()
 		_fill_panel()))
+
+func _android_panel():
+	_text('Your own Dot · ChatGPT Android app')
+	_text('Messages open your Dot in the signed-in ChatGPT app. Review the prepared message and tap Send there. A matching reply returns to the game chat when you come back. No Dot World server, desktop computer or account key is used.')
+	var available=is_instance_valid(dot_android) and dot_android.bridge!=null
+	var status=dot_android.current if available else {}
+	android_status_label=_label(chat_delivery,17)
+	android_status_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	panel_body.add_child(android_status_label)
+	if not available:
+		_text('This Android build is missing the native ChatGPT bridge. Install the development build with the bridge included.')
+		return
+	if not status.get('installed',false):
+		_text('Install the official ChatGPT app on this device, sign in to your own account and set up your Dot there.')
+		panel_body.add_child(_button('Get official ChatGPT app',func(): OS.shell_open('https://play.google.com/store/apps/details?id=com.openai.chatgpt')))
+	else:
+		panel_body.add_child(_button('Open my Dot in ChatGPT',func(): dot_android.open_dot()))
+		panel_body.add_child(_button('Enable ChatGPT bridge',func(): dot_android.setup(),Color('#c9ddc4')))
+		_text('Android will ask you to enable Accessibility access. The bridge uses it only for a pending game message in ChatGPT. It excludes password fields, leaves existing drafts untouched and never taps Send for you. This experimental layout still needs real-account verification.')
+		if chat_transport!='android' and chat_request.is_empty():panel_body.add_child(_button('Use ChatGPT app connection',func():
+			chat_transport='android'
+			_save()
+			_update_chat()
+			_fill_panel()))
+	if not chat_request.is_empty():
+		panel_body.add_child(_button('Copy pending game message',func():
+			if dot_android.copy_pending(chat_request):notify('Game message copied. Open your Dot in ChatGPT, paste, review and send.')
+			else:notify('No active message to copy. Stop waiting before starting again.')))
+		panel_body.add_child(_button('Stop waiting here',_stop_chat_wait))
+	if not str(status.get('id','')).is_empty() and chat_request.is_empty():panel_body.add_child(_button('Clear abandoned local handoff',func(): dot_android.clear(str(status.id))))
+	if status.get('consent',false):panel_body.add_child(_button('Disconnect app bridge',func():
+		_stop_chat_wait()
+		dot_android.disconnect_bridge()
+		_fill_panel()))
+
+func _android_status(detail):
+	if chat_transport!='android':return
+	if not str(dot_android.current.get('id','')).is_empty() and dot_android.current.get('id')!=chat_request:return
+	if not detail.is_empty():chat_delivery=detail
+	if is_instance_valid(android_status_label):android_status_label.text=chat_delivery
+	_update_chat()
+
+func _accept_android_reply(reply):
+	if chat_transport!='android' or not preload('res://scripts/dot_app_protocol.gd').accept_reply(reply,chat_request):return
+	var id=chat_request
+	if _accept_channel_reply(reply,'android'):
+		dot_android.clear(id)
 
 func _mail_panel():
 	_text('Experimental mail connection · Windows, Android, macOS and Linux')
@@ -830,9 +890,11 @@ func _mail_panel():
 	if not chat_request.is_empty():panel_body.add_child(_button('Stop waiting for current reply',_stop_chat_wait))
 
 func _stop_chat_wait():
+	var stopped=chat_request
 	chat_request=''
 	chat_binding=''
 	dot_mail.stop_waiting()
+	if is_instance_valid(dot_android):dot_android.clear(stopped)
 	chat_delivery='Stopped waiting here. Your Dot may still finish its task.'
 	_save()
 	_update_chat()
@@ -850,32 +912,54 @@ func _mail_status(text):
 func _accept_mail_reply(reply):
 	var protocol=preload('res://scripts/dot_mail_protocol.gd')
 	if chat_transport!='mail' or not DotProtocol.accept_reply(reply,chat_request) or protocol.binding(dot_mail.profile)!=chat_binding:return
+	_accept_channel_reply(reply,'mail')
+
+func _accept_channel_reply(reply,channel):
+	var protocol=preload('res://scripts/dot_app_protocol.gd')
+	if not protocol.accept_reply(reply,chat_request):return false
 	var queued=0
 	for index in range(reply.get('commands',[]).size()):
 		var command=reply.commands[index]
 		if not protocol.valid_command(command):return
-		var id=(chat_request+':mail-command:'+str(index)).sha256_text().substr(0,32)
+		var id=(chat_request+':'+channel+'-command:'+str(index)).sha256_text().substr(0,32)
 		var args=command.arguments.duplicate(true)
 		args.event_id=id
 		var path=data_dir.path_join('dotlink/inbox/'+id+'.json')
 		if not FileAccess.file_exists(path) and not dotlink_receipts.has(id):
 			if not preload('res://scripts/dotlink_runtime.gd').atomic_json(path,{'id':id,'tool':command.tool,'arguments':args}):
 				notify('Dot replied, but its game command could not be saved. Check device storage.')
-				return
+				return false
 		queued+=1
-	chat_messages.append({'role':'assistant','source':'actual_chatgpt_dot','channel':'mail','text':reply.text,'id':chat_request,'at':Time.get_unix_time_from_system()})
+	var previous_messages=chat_messages.duplicate(true)
+	var previous_request=chat_request
+	var previous_binding=chat_binding
+	chat_messages.append({'role':'assistant','source':'actual_chatgpt_dot','channel':channel,'text':reply.text,'id':chat_request,'at':Time.get_unix_time_from_system()})
 	chat_messages=chat_messages.slice(maxi(0,chat_messages.size()-60))
 	chat_request=''
 	chat_binding=''
-	mail_verified=true
-	chat_delivery='Matching authenticated email reply received from your configured Dot.'+(' '+str(queued)+' game commands queued; completion is recorded separately.' if queued else '')
-	_save()
+	if channel=='mail':mail_verified=true
+	chat_delivery=('Matching reply received from your ChatGPT Android app.' if channel=='android' else 'Matching authenticated email reply received from your configured Dot.')+(' '+str(queued)+' game commands queued; completion is recorded separately.' if queued else '')
+	if not _save():
+		chat_messages=previous_messages
+		chat_request=previous_request
+		chat_binding=previous_binding
+		chat_delivery='Reply received, but could not be saved. Free device storage; the local handoff remains available.'
+		return false
 	_update_chat()
 	chat_overlay.show_reply(reply.text)
 	room.pet()
 	_desktop_notification('Your Dot replied','A reply from your own Dot is waiting in its living space.')
+	return true
 
 func _talk_panel():
+	if chat_transport=='android':
+		_text(chat_delivery)
+		panel_body.add_child(_button('Chat here',func():
+			_open('home')
+			chat_overlay.focus_chat()))
+		panel_body.add_child(_button('ChatGPT app connection',func(): _open('connect')))
+		if not chat_request.is_empty():panel_body.add_child(_button('Stop waiting here',_stop_chat_wait))
+		return
 	if chat_transport=='mail':
 		_text(chat_delivery)
 		panel_body.add_child(_button('Chat here',func():
@@ -922,6 +1006,9 @@ func _bridge_script():
 	return helper
 
 func _open_actual_dot(call_voice=false):
+	if OS.has_feature('android'):
+		if not dot_android.open_dot():notify('Install the official ChatGPT Android app and sign in to your own Dot.')
+		return
 	if not _desktop_bridge_available():
 		notify(chat_delivery)
 		return
@@ -930,6 +1017,7 @@ func _open_actual_dot(call_voice=false):
 	else: notify('The desktop Dot handoff helper is missing.')
 
 func _send_dot_message(text):
+	if chat_transport=='android':return _send_android_message(text)
 	if chat_transport=='mail':return _send_mail_message(text)
 	if not _desktop_bridge_available():
 		notify(chat_delivery)
@@ -953,6 +1041,31 @@ func _send_dot_message(text):
 	_update_chat()
 	if tab=='talk' and panel.visible: _fill_panel()
 	OS.create_process('/usr/bin/python3',PackedStringArray([_bridge_script(),'--data',data_dir]))
+	return true
+
+func _send_android_message(text):
+	text=text.strip_edges()
+	if not dot_android.available() or not chat_request.is_empty():return false
+	var id=Crypto.new().generate_random_bytes(16).hex_encode()
+	var context={'world':preload('res://scripts/dotlink_runtime.gd').snapshot(self),'character':{'name':state.name,'level':Local.level(state),'food':state.food,'joy':state.joy,'energy':state.energy}}
+	var prompt=preload('res://scripts/dot_app_protocol.gd').request_body(id,text,context)
+	if prompt.is_empty():
+		notify('Enter a message of up to 6,000 characters.')
+		return false
+	chat_request=id
+	chat_messages.append({'role':'user','channel':'android','text':text,'id':id,'at':Time.get_unix_time_from_system()})
+	if not _save():
+		chat_request=''
+		chat_messages.pop_back()
+		return false
+	if not dot_android.begin(id,prompt):
+		chat_request=''
+		chat_messages.pop_back()
+		_save()
+		notify('The ChatGPT handoff could not start. Open Connect to check permissions or clear an abandoned handoff.')
+		return false
+	chat_delivery='Review the prepared message in your actual Dot conversation and tap Send in ChatGPT.'
+	_update_chat()
 	return true
 
 func _send_mail_message(text):
@@ -982,7 +1095,7 @@ func _send_mail_message(text):
 	return true
 
 func _poll_dot_reply():
-	if chat_transport=='mail':return
+	if chat_transport in ['mail','android']:return
 	var status_file=data_dir.path_join('dot-bridge-status.json')
 	if FileAccess.file_exists(status_file):
 		var status=JSON.parse_string(FileAccess.get_file_as_string(status_file))

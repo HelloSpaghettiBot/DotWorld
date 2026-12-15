@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="lol.luls.dotworld.bridge">
+    <queries><package android:name="com.openai.chatgpt" /></queries>
+    <application>
+        <meta-data android:name="org.godotengine.plugin.v2.DotWorldBridge"
+            android:value="lol.luls.dotworld.bridge.DotWorldBridge" />
+        <service android:name="lol.luls.dotworld.bridge.DotAccessibilityService"
+            android:label="Dot World · ChatGPT bridge"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/dot_accessibility" />
+        </service>
+    </application>
+</manifest>

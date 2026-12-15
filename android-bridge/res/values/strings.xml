@@ -1,0 +1,3 @@
+<resources>
+    <string name="dot_bridge_description">Only during a message you start in Dot World: prepare your message in the signed-in ChatGPT app, and read the reply carrying your game request ID. You review and send it in ChatGPT. Password fields are excluded. No account credentials or other apps are read. Turn this off here at any time.</string>
+</resources>

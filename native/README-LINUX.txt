@@ -1,9 +1,9 @@
-Dot World 0.4.0 — Linux early prototype
+Dot World 0.4.1 — Linux early prototype
 
 Run ./DotWorld.sh (or launch Play in the itch desktop app).
 A standalone Godot game; no browser is used to draw the game.
 
-Unreleased local update: choose Desktop widget for a compact live view of
+Choose Desktop widget for a compact live view of
 the same world, Dot, chat and save. Pin keeps it above other windows;
 World expands it, Hide uses the tray, and Dress up opens the full creator.
 The tray menu and desktop launcher's Widget action can open this mode too.
@@ -41,8 +41,9 @@ Light each court to form the next bridge, then claim the Star Vault.
 
 Playable: home, care, free starter customization, outdoor exploration,
 visible gathering, cooking, starter puzzles/battles, memory, gardening
-and achievements. Multiplayer, hosted sync, rich adventure regions,
-Android and its widget are unfinished. Linux x86_64 tested on KDE/NVIDIA;
+and achievements. Multiplayer, hosted sync, rich adventure regions
+and the Android home-screen widget are unfinished. Android's ChatGPT app
+bridge is experimental and requires physical testing. Linux x86_64 tested on KDE/NVIDIA;
 other desktop setups and bridge layouts are not yet verified.
 
 Third-party art and engine license notices are included in licenses/.

@@ -1,0 +1,13 @@
+Dot World 0.4.1 is a four-platform experimental update for physical Android testing.
+
+Android adds an on-device bridge to the player's own signed-in ChatGPT app. Connect opens the actual Dot screen through ChatGPT's verified `/dots` link. After local consent and Android Accessibility permission, the game prepares a message in an empty supported composer. The player reviews and taps Send in ChatGPT. Matching structured replies return to the existing game chat, following speech bubble and bounded movement/interaction/goal queue. Pending requests and replies persist locally, cancellation stops local capture, and no message is automatically resent after restart. Existing ChatGPT drafts are left untouched. A Copy pending game message fallback lets the player paste the request if the app layout prevents autofill.
+
+The bridge verifies the official installed ChatGPT package's signing certificate. It uses no Dot World server, email connection, desktop helper or developer account. The service excludes password fields and other applications. The default Connect screen no longer shows the email experiment.
+
+**Android actual-Dot message/reply/action verification is pending physical testing.** Composer detection is initially English and depends on ChatGPT's layout. Sign-in, Dot availability and Android's optional restricted-settings approval for sideloaded Accessibility services are prerequisites. This is a visible-app handoff, not background chat, streaming voice, continuous outside-task tracking or an Android home-screen widget. The game supports Android 7+; the current official ChatGPT app requires Android 10+.
+
+Linux includes compact desktop widget mode using the same world, avatar, chat and save, with pin, care, dress-up, full-world and tray controls. The existing Linux/X11 actual-Dot bridge remains available. Windows and macOS receive the same current game/widget code; their actual-Dot connection remains unfinished.
+
+All platforms retain local gameplay, Homegrove exploration, customization, care, neighbor requests, cooking, achievements and Prism Isles. Hosted cloud synchronization was removed from the native runtime. Saves remain on each device. The full planned world, richer campaign modes, multiplayer and Android AppWidget are unfinished.
+
+Windows is unsigned. macOS is ad-hoc signed, not Apple notarized, and has not been run on physical Mac hardware here. Android updates use the same private signing key as 0.4.0; install over the existing APK to retain data. Uninstalling deletes app data. Release packages exclude owner saves, conversations and signing credentials.

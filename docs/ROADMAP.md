@@ -9,8 +9,10 @@ Dot is the player's companion and its own continuing character. Home life, perso
 - [x] Writable device-local saves and save-on-pause; Linux portable saves preserved.
 - [x] Windows/macOS native status icon code; accessible Settings & quit.
 - [ ] Actual Dot transport on Windows, macOS and Android; native hardware verification across all platforms.
-- [ ] Priority: real Android message → player's actual Dot → game reply/action, without a connected Linux PC. Native asynchronous Gmail transport is implemented but the real-account gate is outstanding.
-- [x] Android emulator verification of native TLS/mail transport and 40 actual game protocol/chat/command/save checks using explicitly synthetic mail; real Gmail TLS/greetings without account access.
+- [ ] Priority: real Android message → player's actual Dot → game reply/action, without a connected Linux PC. Current development targets the signed-in ChatGPT app, with an opt-in Android accessibility handoff and player-reviewed Send. Actual account verification remains outstanding.
+- [x] Remove email setup from the normal connection screen; preserve earlier experiments behind an explicit development flag.
+- [x] Native Android instrumentation: official ChatGPT signer and `/dots` resolution, protected service, consent/expiry and bounded parser checks; actual Android game chat/action/save/cancel checks with synthetic replies.
+- [ ] Physical Android: own actual Dot, draft protection, prepare/paste/send, reply capture, real command completion and restart continuity. Owner is testing the published experimental build.
 - [ ] Android widget, notification channels and player-controlled cross-device save transfer.
 
 ## Native Linux foundation

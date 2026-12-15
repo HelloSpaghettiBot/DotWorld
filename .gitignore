@@ -11,3 +11,6 @@ native/.godot/
 
 __pycache__/
 *.pyc
+native/android/
+native/addons/dot_android/bin/
+android-bridge/build/

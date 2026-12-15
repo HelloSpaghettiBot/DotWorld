@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Dot World"
-config/version="0.4.0"
+config/version="0.4.1"
 config/description="A little home for your actual ChatGPT dot"
 run/main_scene="res://main.tscn"
 config/icon="res://assets/icon.svg"
@@ -18,6 +18,9 @@ window/size/window_width_override=1280
 window/size/window_height_override=853
 window/stretch/mode="canvas_items"
 window/handheld/orientation=0
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/dot_android/plugin.cfg")
 
 [input_devices]
 pointing/emulate_mouse_from_touch=true
