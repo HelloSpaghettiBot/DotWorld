@@ -14,6 +14,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.view.accessibility.AccessibilityManager;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import java.security.MessageDigest;
 import java.util.Locale;
 import org.godotengine.godot.Godot;
@@ -28,6 +33,36 @@ public final class DotWorldBridge extends GodotPlugin {
 
     public DotWorldBridge(Godot godot) { super(godot); }
     @Override public String getPluginName() { return "DotWorldBridge"; }
+
+    @Override public void onMainResume() {
+        super.onMainResume();
+        fullscreen();
+    }
+
+    @UsedByGodot public void fullscreen() {
+        Activity activity = getActivity();
+        activity.runOnUiThread(() -> {
+            Window window = activity.getWindow();
+            if (Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams params = window.getAttributes();
+                params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                window.setAttributes(params);
+            }
+            if (Build.VERSION.SDK_INT >= 30) {
+                window.setDecorFitsSystemWindows(false);
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    controller.hide(WindowInsets.Type.systemBars());
+                }
+            } else {
+                window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
+                    View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+            }
+        });
+    }
 
     static boolean trustedChatGPT(Activity activity) {
         return trustedPackage(activity);

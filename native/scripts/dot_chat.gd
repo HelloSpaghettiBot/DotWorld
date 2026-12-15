@@ -17,6 +17,7 @@ var replay: Button
 var fold: Button
 var compact := false
 var full_collapsed := false
+var mobile_area := Rect2()
 
 func box(color, border, radius=14):
 	var style=StyleBoxFlat.new()
@@ -178,6 +179,11 @@ func focus_chat():
 		_layout_chat()
 	input.grab_focus()
 
+func set_mobile(area):
+	if mobile_area==area:return
+	mobile_area=area
+	_layout_chat()
+
 func set_compact(enabled):
 	if enabled==compact: return
 	if enabled:
@@ -190,6 +196,20 @@ func set_compact(enabled):
 	_layout_chat()
 
 func _layout_chat():
+	if mobile_area.has_area():
+		chat_panel.visible=not collapsed
+		var width=minf(620,mobile_area.size.x*0.65)
+		chat_panel.position=mobile_area.position+Vector2(14,100)
+		chat_panel.custom_minimum_size=Vector2(width,0)
+		history.custom_minimum_size=Vector2(width-28,minf(165,mobile_area.size.y*0.26))
+		delivery.custom_minimum_size.x=width-28
+		delivery.max_lines_visible=2
+		input.custom_minimum_size.y=54
+		send.custom_minimum_size.y=54
+		bubble.custom_minimum_size.x=300
+		bubble_text.custom_minimum_size.x=272
+		chat_panel.reset_size()
+		return
 	chat_panel.position=Vector2(12,582 if collapsed else 410) if compact else Vector2(28,478)
 	chat_panel.custom_minimum_size=Vector2(456 if compact else 405,0)
 	history.custom_minimum_size=Vector2(426 if compact else 375,80 if compact else 174)

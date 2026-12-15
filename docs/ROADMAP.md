@@ -6,6 +6,7 @@ Dot is the player's companion and its own continuing character. Home life, perso
 
 - [x] Windows x64 executable and macOS Intel/Apple Silicon bundle export presets.
 - [x] Signed Android ARM64/x86-64 APK, landscape touch movement, interaction and camera buttons.
+- [x] Android fullscreen landscape expansion, safe-area HUD, translucent analog stick, Use/Hop actions, swipe/pinch camera, compact menu/chat and saved opacity/size/spacing/sensitivity/left-handed preferences.
 - [x] Writable device-local saves and save-on-pause; Linux portable saves preserved.
 - [x] Windows/macOS native status icon code; accessible Settings & quit.
 - [ ] Actual Dot transport on Windows, macOS and Android; native hardware verification across all platforms.

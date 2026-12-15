@@ -20,7 +20,7 @@ Get it on [itch.io](https://lulssquad.itch.io/dot-world), download the [platform
 
 ## Platform builds
 
-0.4.0 includes Linux x86-64, Windows x64, macOS Universal 2 and a signed Android 7+ APK (ARM64/x86-64). Android has touch movement, interaction and camera controls. Windows/macOS include native status icon code. The Mac bundle is ad-hoc signed and not notarized. See [platform verification](docs/VERIFICATION_0.4.0.md) for tested and unverified behavior. Real Dot chat/task transport remains Linux/X11 only; other builds explain that limitation in-game.
+Desktop downloads are at 0.4.1; Android 0.4.2 adds fullscreen landscape, a notch-safe compact HUD, translucent analog stick, Use/Hop buttons, swipe/pinch camera and saved opacity, size, spacing, sensitivity and left-handed settings. The signed APK supports Android 7+ ARM64/x86-64; its experimental actual-Dot app bridge requires the official ChatGPT Android app and physical testing. Windows/macOS include native status icon code; actual-Dot transport there remains unfinished. The Mac bundle is ad-hoc signed and not notarized. See [mobile update](docs/RELEASE_0.4.2.md) and [platform evidence](docs/VERIFICATION_0.4.0.md).
 
 ## Playable now
 

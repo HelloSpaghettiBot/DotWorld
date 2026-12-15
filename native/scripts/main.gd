@@ -75,9 +75,20 @@ var mail_verified := false
 var mail_status_label: Label
 var dot_android
 var android_status_label: Label
+var mobile_mode := false
+var touch_controls
+var mobile_preferences := {}
+var mobile_widgets := {}
+var mobile_safe := Rect2()
+var mobile_layout_poll := 0.0
 
 func _ready():
 	Engine.max_fps=30
+	mobile_mode=OS.has_feature('android') or '--touch-preview' in OS.get_cmdline_user_args()
+	if mobile_mode:
+		get_window().content_scale_size=Vector2i(1280,720)
+		get_window().content_scale_aspect=Window.CONTENT_SCALE_ASPECT_EXPAND
+		if OS.has_feature('android'):DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	get_tree().auto_accept_quit=false
 	data_dir=OS.get_environment('DOTWORLD_DATA_DIR')
 	if data_dir.is_empty(): data_dir=OS.get_user_data_dir()
@@ -97,6 +108,7 @@ func _ready():
 	revision=int(saved.get('revision',0))
 	pending=saved.get('pending',[])
 	notifications_enabled=saved.get('notifications_enabled',true)
+	mobile_preferences=preload('res://scripts/mobile_layout.gd').settings(saved.get('mobile_controls',{}))
 	widget_pinned=saved.get('widget_pinned',true)
 	local_base=saved.get('base',state.duplicate(true))
 	chat_messages=saved.get('chat_messages',[])
@@ -238,7 +250,7 @@ func _build_ui():
 	var minimize=_button('Save & quit' if OS.has_feature('android') else 'Hide to tray',_quit_application if OS.has_feature('android') else _hide_to_tray,Color('#ded3ee'))
 	minimize.position=Vector2(1260,113)
 	ui.add_child(minimize)
-	if not OS.has_feature('android'):
+	if not mobile_mode:
 		var widget_button=_button('Desktop widget',func(): set_widget_mode(true),Color('#d1dfd7'))
 		widget_button.position=Vector2(1260,169)
 		ui.add_child(widget_button)
@@ -307,25 +319,96 @@ func _build_ui():
 			chat_overlay.input.release_focus())
 	chat_overlay.conversation_requested.connect(func(): _open_actual_dot())
 	# Menus remain above chat; room chat is always available after closing them.
-	if OS.has_feature('android') or '--touch-preview' in OS.get_cmdline_user_args():
-		var touch=preload('res://scripts/touch_controls.gd').new()
-		ui.add_child(touch)
-		touch.camera_changed.connect(_touch_camera)
-		touch.interact.connect(func():
+	if mobile_mode:
+		touch_controls=preload('res://scripts/touch_controls.gd').new()
+		ui.add_child(touch_controls)
+		touch_controls.camera_changed.connect(_touch_camera)
+		touch_controls.interact.connect(func():
 			var event=InputEventKey.new()
 			event.pressed=true
 			event.physical_keycode=KEY_E
 			if prism.active: prism._unhandled_input(event)
 			elif neighborhood.active: neighborhood._unhandled_input(event))
+		touch_controls.bounce.connect(func():
+			if neighborhood.active and neighborhood.jump_height<=0:neighborhood.jump_speed=4)
+		touch_controls.world_tapped.connect(func(point):
+			if panel.visible:return
+			var event=InputEventMouseButton.new()
+			event.position=point
+			event.button_index=MOUSE_BUTTON_LEFT
+			event.pressed=true
+			if prism.active:prism._unhandled_input(event)
+			elif neighborhood.active:neighborhood._unhandled_input(event)
+			else:room._unhandled_input(event))
 		chat_overlay.collapsed=true
 		chat_overlay.fold.text='+'
 		chat_overlay.body.hide()
 		chat_overlay.chat_panel.reset_size()
+		for control in [minimize,outside_button,roam_button,trails,dock,actions,status_label,subtitle]:control.hide()
+		title_label.add_theme_font_size_override('font_size',24)
+		balance.add_theme_font_size_override('font_size',18)
+		needs_label.add_theme_font_size_override('font_size',14)
+		var mobile_bar=HBoxContainer.new()
+		mobile_bar.add_theme_constant_override('separation',10)
+		ui.add_child(mobile_bar)
+		for entry in [['Chat','chat'],['Dress','wardrobe'],['Menu','menu']]:
+			var key=entry[1]
+			var button=_button(entry[0],func():
+				if key=='chat':
+					_open('home')
+					chat_overlay.focus_chat()
+				else:_open(key),Color(0.13,0.18,0.24,0.65))
+			button.custom_minimum_size=Vector2(80,54)
+			button.add_theme_color_override('font_color',Color('#eff6fc'))
+			mobile_bar.add_child(button)
+		mobile_widgets={'title':title,'stats':stats,'bar':mobile_bar}
+		touch_controls.ui_hit_test=func(point):return mobile_bar.get_global_rect().has_point(point) or (chat_overlay.chat_panel.visible and chat_overlay.chat_panel.get_global_rect().has_point(point))
+		get_viewport().size_changed.connect(_layout_mobile_ui)
+		call_deferred('_layout_mobile_ui')
 	ui.move_child(panel,-1)
 	widget_shell=preload('res://scripts/widget_shell.gd').new()
 	ui.add_child(widget_shell)
 	widget_shell.hide()
 	widget_shell.action_requested.connect(_widget_action)
+
+func _layout_mobile_ui():
+	if not mobile_mode or mobile_widgets.is_empty():return
+	var layout=preload('res://scripts/mobile_layout.gd')
+	var viewport_size=get_viewport().get_visible_rect().size
+	var physical=Vector2(DisplayServer.window_get_size())
+	var safe=Rect2(DisplayServer.get_display_safe_area()) if OS.has_feature('android') else Rect2()
+	mobile_safe=layout.safe_rect(viewport_size,physical,safe)
+	var area=mobile_safe
+	mobile_widgets.title.position=area.position+Vector2(14,8)
+	mobile_widgets.stats.position=area.position+Vector2(14,42)
+	mobile_widgets.bar.position=Vector2(area.end.x-284,area.position.y+8)
+	toast_label.position=Vector2(area.position.x+200,area.position.y+90)
+	toast_label.size=Vector2(maxf(200,area.size.x-400),42)
+	panel.get_child(0).custom_minimum_size=Vector2.ZERO
+	panel.custom_minimum_size=Vector2.ZERO
+	panel.size=Vector2(minf(1060,area.size.x-36),maxf(240,area.size.y-110))
+	panel.position=area.position+(area.size-panel.size)*0.5+Vector2(0,25)
+	chat_overlay.set_mobile(area)
+	touch_controls.configure(mobile_preferences,area)
+
+func _mobile_menu():
+	_text('Explore, care for Dot and make this world yours.')
+	for entry in [['Go home','go_home'],['Outside / inside','outside'],['Worlds & portals','worlds'],['Trails & requests','trails'],['Dress up','wardrobe'],['Kitchen','kitchen'],['Arcade','arcade'],['Badges','achievements'],['My Dot connection','connect'],['Touch controls & settings','settings']]:
+		var key=entry[1]
+		panel_body.add_child(_button(entry[0],func():
+			if key=='go_home':_go_home()
+			elif key=='outside':_toggle_neighborhood()
+			else:_open(key)))
+	var care=HBoxContainer.new()
+	panel_body.add_child(care)
+	for kind in ['feed','play','rest']:
+		var action=kind
+		care.add_child(_button(kind.capitalize(),func():activity('care',{'kind':action})))
+	panel_body.add_child(_button('Roam: '+('on' if neighborhood.autonomy_enabled else 'off'),func():
+		neighborhood.autonomy_enabled=not neighborhood.autonomy_enabled
+		if not neighborhood.autonomy_enabled:neighborhood.cancel_route()
+		_save()
+		_fill_panel()))
 
 func set_widget_mode(enabled):
 	if OS.has_feature('android') or enabled==widget_mode: return
@@ -448,7 +531,7 @@ func _refresh():
 	status_label.add_theme_color_override('font_color',Color('#cfbfdd'))
 	balance.add_theme_color_override('font_color',Color('#f4d898'))
 	needs_label.add_theme_color_override('font_color',Color('#dfcfe7'))
-	roam_button.visible=neighborhood.active
+	roam_button.visible=neighborhood.active and not mobile_mode
 	roam_button.text='Roam: '+('on' if neighborhood.autonomy_enabled else 'off')
 	outside_button.text='Enter my home' if neighborhood.active else 'Go outside'
 	if neighborhood.active:
@@ -583,6 +666,7 @@ func _open(key):
 		if is_instance_valid(prism):prism.cancel_route()
 	tab=key
 	panel.visible=key!='home'
+	if mobile_mode and is_instance_valid(touch_controls):touch_controls.set_blocked(panel.visible or not chat_overlay.collapsed)
 	_refresh()
 
 func _fill_panel():
@@ -592,7 +676,7 @@ func _fill_panel():
 	panel.position=Vector2(175,100) if tab=='wardrobe' else Vector2(270,160)
 	panel.get_child(0).custom_minimum_size=Vector2(1045,660) if tab=='wardrobe' else Vector2(855,485)
 	panel.size=Vector2(1090,710) if tab=='wardrobe' else Vector2(900,535)
-	var titles={'trails':'Homegrove trail atlas','worlds':'Where shall we go?','wardrobe':'A little more like you','kitchen':'Made with love','arcade':'Time for a little fun','garden':'Homegrove Garden','neighbor':'A friendly face','achievements':'Look how you’ve grown','journal':'Your story, together','connect':'Bring your Dot home','settings':'Your little world, your way','talk':'You & your actual Dot'}
+	var titles={'menu':'Your Dot World','trails':'Homegrove trail atlas','worlds':'Where shall we go?','wardrobe':'A little more like you','kitchen':'Made with love','arcade':'Time for a little fun','garden':'Homegrove Garden','neighbor':'A friendly face','achievements':'Look how you’ve grown','journal':'Your story, together','connect':'Bring your Dot home','settings':'Your little world, your way','talk':'You & your actual Dot'}
 	var row=HBoxContainer.new()
 	panel_body.add_child(row)
 	var label=_label(titles.get(tab,''),28)
@@ -600,6 +684,7 @@ func _fill_panel():
 	row.add_child(label)
 	row.add_child(_button('Close',func(): _open('home'),Color('#ebd6d3')))
 	match tab:
+		'menu': _mobile_menu()
 		'trails': _trails()
 		'worlds': _worlds()
 		'wardrobe': _wardrobe()
@@ -612,6 +697,7 @@ func _fill_panel():
 		'connect': _connect_panel()
 		'settings': _settings_panel()
 		'talk': _talk_panel()
+	if mobile_mode:_layout_mobile_ui()
 
 func _text(text):
 	var l=_label(text,17)
@@ -1298,14 +1384,44 @@ func _dotlink_arrived(success):
 		_finish_dotlink(command,result)
 
 func _settings_panel():
-	_text('Use Save & quit to close the Android app.' if OS.has_feature('android') else 'Dot World lives beside your clock while the window is hidden. Click its tray icon to restore it.')
-	if not OS.has_feature('android'): panel_body.add_child(_button('Use desktop widget',func(): set_widget_mode(true),Color('#d1dfd7')))
+	_text('Use Quit Dot World below to save and close the app.' if mobile_mode else 'Dot World lives beside your clock while the window is hidden. Click its tray icon to restore it.')
+	if not mobile_mode: panel_body.add_child(_button('Use desktop widget',func(): set_widget_mode(true),Color('#d1dfd7')))
+	if mobile_mode:_mobile_settings()
 	panel_body.add_child(_button('Notifications: '+('on' if notifications_enabled else 'off'),func():
 		notifications_enabled=not notifications_enabled
 		_save()
 		_fill_panel(),Color('#d8d4ea')))
 	if OS.get_name()=='Linux': panel_body.add_child(_button('Send a test notification',func(): _desktop_notification('Dot World','Your Dot’s living space is ready in the system tray.'),Color('#d4e0c3')))
 	panel_body.add_child(_button('Quit Dot World',_quit_application,Color('#e8cbd2')))
+
+func _mobile_settings():
+	_text('Touch controls · left stick moves, right-side swipe looks, pinch zooms. Tap the world to walk or use objects. Controls hide while menus or chat are open.')
+	for entry in [['Control opacity','opacity',0.2,0.9,0.05],['Control size','scale',0.75,1.3,0.05],['Edge spacing','inset',14.0,80.0,2.0],['Camera sensitivity','sensitivity',0.4,2.0,0.1]]:
+		var key=entry[1]
+		var label=_label(entry[0]+' · '+str(snappedf(mobile_preferences[key],0.01)),18)
+		panel_body.add_child(label)
+		var slider=HSlider.new()
+		slider.min_value=entry[2]
+		slider.max_value=entry[3]
+		slider.step=entry[4]
+		slider.value=mobile_preferences[key]
+		slider.custom_minimum_size=Vector2(0,48)
+		panel_body.add_child(slider)
+		slider.value_changed.connect(func(value):
+			mobile_preferences[key]=value
+			label.text=entry[0]+' · '+str(snappedf(value,0.01))
+			touch_controls.configure(mobile_preferences,mobile_safe))
+		slider.drag_ended.connect(func(_changed):_save())
+	panel_body.add_child(_button('Left-handed layout: '+('on' if mobile_preferences.left_handed else 'off'),func():
+		mobile_preferences.left_handed=not mobile_preferences.left_handed
+		_layout_mobile_ui()
+		_save()
+		_fill_panel()))
+	panel_body.add_child(_button('Reset touch controls',func():
+		mobile_preferences=preload('res://scripts/mobile_layout.gd').DEFAULTS.duplicate()
+		_layout_mobile_ui()
+		_save()
+		_fill_panel()))
 
 func _room_action(kind):
 	match kind:
@@ -1355,7 +1471,7 @@ func _save():
 	if is_instance_valid(prism) and is_instance_valid(neighborhood): _write_world_snapshot()
 	var file=FileAccess.open(data_dir.path_join('home.tmp'),FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'widget_mode':widget_mode,'widget_pinned':widget_pinned,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'chat_transport':chat_transport,'chat_binding':chat_binding,'mail_profile':mail_profile,'mail_verified':mail_verified,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
+		file.store_string(JSON.stringify({'state':state,'catalog':catalog,'revision':revision,'pending':pending,'base':local_base,'notifications_enabled':notifications_enabled,'mobile_controls':mobile_preferences,'widget_mode':widget_mode,'widget_pinned':widget_pinned,'chat_messages':chat_messages,'chat_request':chat_request,'chat_reply_seen':chat_reply_seen,'chat_transport':chat_transport,'chat_binding':chat_binding,'mail_profile':mail_profile,'mail_verified':mail_verified,'local_conflicts':local_conflicts,'at_neighborhood':at_neighborhood,'world_view_version':2,'activity_tasks':activity_model.tasks,'exploration_stops':neighborhood.exploration_stops,'world_goal':world_goal,'world_position':{'x':neighborhood.dot.position.x,'z':neighborhood.dot.position.z},'autonomy_enabled':neighborhood.autonomy_enabled,'dotlink_receipts':dotlink_receipts}))
 		var write_error=file.get_error()
 		file.close()
 		if write_error!=OK:return false
@@ -1368,6 +1484,15 @@ func notify(text):
 	toast_time=5.0
 
 func _process(delta):
+	if mobile_mode and is_instance_valid(touch_controls):
+		mobile_layout_poll+=delta
+		if mobile_layout_poll>1:
+			mobile_layout_poll=0
+			_layout_mobile_ui()
+		var typing=get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit
+		touch_controls.set_blocked(panel.visible or typing or not chat_overlay.collapsed)
+		touch_controls.use_label='USE'
+		chat_overlay.visible=not panel.visible
 	if neighborhood.active or room.visible or prism.active:
 		if activity_view.get('source')=='actual_dot_report':status_label.text='Dot activity · '+str(activity_view.get('summary','')).substr(0,90)+(' · '+str(activity_view.active_count)+' tasks' if activity_view.active_count>1 else '')
 		else:status_label.text=('Prism Isles · '+str(_prism_cleared())+'/3 courts lit' if prism.active else ('Activity update unavailable · ' if activity_view.get('connection')=='stale' else '')+('Local exploring' if neighborhood.active and neighborhood.autonomy_enabled else 'At home')+(' · '+world_goal.substr(0,55) if not world_goal.is_empty() else ''))

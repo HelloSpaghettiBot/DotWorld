@@ -10,7 +10,7 @@ func _initialize():call_deferred('run')
 func run():
  var controls=preload('res://scripts/touch_controls.gd').new()
  root.add_child(controls)
- check(controls.get_child_count()==11,'Touch movement, camera and use controls exist')
+ check(controls.geometry.has('stick') and controls.geometry.has('use'),'Analog movement and thumb actions are laid out')
  Input.action_press('dot_left')
  check(preload('res://scripts/touch_controls.gd').movement()==Vector2.LEFT,'Left pad drives shared movement')
  Input.action_press('dot_up')
